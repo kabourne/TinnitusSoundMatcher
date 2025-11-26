@@ -50,7 +50,7 @@ interface AudioState {
 
   // Actions
   initializeAudio: () => Promise<void>;
-  togglePlay: () => void;
+  togglePlay: () => Promise<void>;
   stop: () => void;
   
   // Volume Handling
@@ -155,7 +155,14 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     }
   },
 
-  togglePlay: () => {
+  togglePlay: async () => {
+    // Ensure AudioContext is running before trying to play
+    try {
+      await audioManager.initialize();
+    } catch (err) {
+      console.warn('Could not initialize audio context:', err);
+    }
+
     const { isPlaying, oscillatorEnabled, noiseEnabled, oscillatorType, noiseType, frequency } = get();
     const { 
       isModulationEnabled, modulationRate, modulationDepth, 
