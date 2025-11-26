@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { audioManager, type OscillatorType, type NoiseType, type FilterType } from '../audio/AudioManager';
+import type { TinnitusPreset } from '../data/tinnitusPresets';
 
 interface AudioState {
   isInitialized: boolean;
@@ -89,6 +90,9 @@ interface AudioState {
   
   // Frequency-specific calibration
   recalibrateAtCurrentFrequency: () => void;
+  
+  // Preset application
+  applyPreset: (preset: TinnitusPreset) => void;
 }
 
 export const useAudioStore = create<AudioState>((set, get) => ({
@@ -454,5 +458,174 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     
     // Update audio engine to reflect new threshold (0 dB SL = threshold)
     audioManager.setMasterVolumeDb(safeDb);
+  },
+  
+  applyPreset: (preset) => {
+    const { isPlaying } = get();
+    
+    // Batch update all state values from preset
+    const updates: Partial<AudioState> = {};
+    
+    // Source configuration
+    if (preset.oscillatorEnabled !== undefined) {
+      updates.oscillatorEnabled = preset.oscillatorEnabled;
+    }
+    if (preset.noiseEnabled !== undefined) {
+      updates.noiseEnabled = preset.noiseEnabled;
+    }
+    
+    // Oscillator settings
+    if (preset.oscillatorType !== undefined) {
+      updates.oscillatorType = preset.oscillatorType;
+    }
+    if (preset.oscillatorVolume !== undefined) {
+      updates.oscillatorVolume = preset.oscillatorVolume;
+    }
+    
+    // Noise settings
+    if (preset.noiseType !== undefined) {
+      updates.noiseType = preset.noiseType;
+    }
+    if (preset.noiseVolume !== undefined) {
+      updates.noiseVolume = preset.noiseVolume;
+    }
+    
+    // Frequency
+    if (preset.frequency !== undefined) {
+      updates.frequency = preset.frequency;
+    }
+    
+    // Filter settings
+    if (preset.filterType !== undefined) {
+      updates.filterType = preset.filterType;
+    }
+    if (preset.filterFrequency !== undefined) {
+      updates.filterFrequency = preset.filterFrequency;
+    }
+    if (preset.filterQ !== undefined) {
+      updates.filterQ = preset.filterQ;
+    }
+    
+    // Vibrato settings
+    if (preset.vibratoEnabled !== undefined) {
+      updates.vibratoEnabled = preset.vibratoEnabled;
+    }
+    if (preset.vibratoRate !== undefined) {
+      updates.vibratoRate = preset.vibratoRate;
+    }
+    if (preset.vibratoDepth !== undefined) {
+      updates.vibratoDepth = preset.vibratoDepth;
+    }
+    
+    // Modulation settings
+    if (preset.isModulationEnabled !== undefined) {
+      updates.isModulationEnabled = preset.isModulationEnabled;
+    }
+    if (preset.modulationRate !== undefined) {
+      updates.modulationRate = preset.modulationRate;
+    }
+    if (preset.modulationDepth !== undefined) {
+      updates.modulationDepth = preset.modulationDepth;
+    }
+    
+    // Update state
+    set(updates);
+    
+    // If playing, immediately apply changes to audio engine
+    if (isPlaying) {
+      const state = get();
+      
+      // Handle oscillator
+      if (preset.oscillatorEnabled !== undefined) {
+        if (preset.oscillatorEnabled) {
+          audioManager.startOscillator(
+            preset.oscillatorType ?? state.oscillatorType,
+            preset.frequency ?? state.frequency
+          );
+          audioManager.setOscillatorVolume((preset.oscillatorVolume ?? state.oscillatorVolume) / 100);
+          if (preset.vibratoEnabled) {
+            audioManager.setVibrato(
+              true,
+              preset.vibratoRate ?? state.vibratoRate,
+              preset.vibratoDepth ?? state.vibratoDepth
+            );
+          } else {
+            audioManager.setVibrato(false, 0, 0);
+          }
+        } else {
+          audioManager.stopOscillator();
+        }
+      } else if (state.oscillatorEnabled && preset.oscillatorType !== undefined) {
+        // Update oscillator type if already enabled
+        audioManager.stopOscillator();
+        audioManager.startOscillator(preset.oscillatorType, preset.frequency ?? state.frequency);
+        audioManager.setOscillatorVolume(state.oscillatorVolume / 100);
+      }
+      
+      // Handle noise
+      if (preset.noiseEnabled !== undefined) {
+        if (preset.noiseEnabled) {
+          audioManager.startNoise(preset.noiseType ?? state.noiseType);
+          audioManager.setNoiseVolume((preset.noiseVolume ?? state.noiseVolume) / 100);
+          audioManager.setFilterProperties(
+            preset.filterFrequency ?? state.filterFrequency,
+            preset.filterType ?? state.filterType,
+            preset.filterQ ?? state.filterQ
+          );
+        } else {
+          audioManager.stopNoise();
+        }
+      } else if (state.noiseEnabled && preset.noiseType !== undefined) {
+        // Update noise type if already enabled
+        audioManager.stopNoise();
+        audioManager.startNoise(preset.noiseType);
+        audioManager.setNoiseVolume(state.noiseVolume / 100);
+        audioManager.setFilterProperties(
+          preset.filterFrequency ?? state.filterFrequency,
+          preset.filterType ?? state.filterType,
+          preset.filterQ ?? state.filterQ
+        );
+      }
+      
+      // Update frequency if oscillator is enabled
+      if (state.oscillatorEnabled && preset.frequency !== undefined) {
+        audioManager.updateFrequency(preset.frequency);
+      }
+      
+      // Update filter if noise is enabled
+      if (state.noiseEnabled && (
+        preset.filterType !== undefined ||
+        preset.filterFrequency !== undefined ||
+        preset.filterQ !== undefined
+      )) {
+        audioManager.setFilterProperties(
+          preset.filterFrequency ?? state.filterFrequency,
+          preset.filterType ?? state.filterType,
+          preset.filterQ ?? state.filterQ
+        );
+      }
+      
+      // Update vibrato if oscillator is enabled
+      if (state.oscillatorEnabled && preset.vibratoEnabled !== undefined) {
+        if (preset.vibratoEnabled) {
+          audioManager.setVibrato(
+            true,
+            preset.vibratoRate ?? state.vibratoRate,
+            preset.vibratoDepth ?? state.vibratoDepth
+          );
+        } else {
+          audioManager.setVibrato(false, 0, 0);
+        }
+      }
+      
+      // Update modulation
+      if (preset.isModulationEnabled !== undefined) {
+        audioManager.setModulation(
+          preset.isModulationEnabled,
+          preset.modulationRate ?? state.modulationRate,
+          preset.modulationDepth ?? state.modulationDepth
+        );
+      }
+    }
   }
 }));

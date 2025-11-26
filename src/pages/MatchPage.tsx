@@ -3,6 +3,7 @@ import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter,
 import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { tinnitusPresets } from '../data/tinnitusPresets';
 
 function MatchPage() {
   const navigate = useNavigate();
@@ -29,7 +30,8 @@ function MatchPage() {
     distortionAmount, setDistortionAmount,
     reverbMix, setReverbMix,
     pan, setPan,
-    recalibrateAtCurrentFrequency
+    recalibrateAtCurrentFrequency,
+    applyPreset
   } = useAudioStore();
 
   // Octave jump handlers
@@ -60,6 +62,26 @@ function MatchPage() {
         <h1 className="text-3xl font-bold text-primary mb-2">耳鸣声音匹配</h1>
         <p className="text-sm text-muted-foreground">步骤 3/5: 调节参数以匹配您听到的声音</p>
       </header>
+
+      {/* Step 1: Quick Presets */}
+      <div className="w-full max-w-2xl mb-6">
+        <div className="bg-card p-6 rounded-xl border border-border shadow-lg">
+          <h2 className="text-lg font-semibold mb-3 text-center">步骤 1: 选择起始点</h2>
+          <p className="text-xs text-muted-foreground mb-4 text-center">点击最接近您耳鸣声音的预设，快速开始匹配</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            {tinnitusPresets.map((preset) => (
+              <button
+                key={preset.id}
+                onClick={() => applyPreset(preset)}
+                className="px-4 py-2.5 bg-secondary hover:bg-secondary/80 rounded-full text-sm font-medium transition-all border border-border/50 hover:border-primary/50 hover:shadow-sm flex items-center gap-2"
+              >
+                <span className="text-base">{preset.emoji}</span>
+                <span>{preset.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
       <div className="w-full max-w-2xl space-y-8 bg-card p-8 rounded-xl border border-border shadow-lg">
         
@@ -152,6 +174,9 @@ function MatchPage() {
 
               {/* Frequency with Octave Check */}
               <div className="space-y-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">步骤 2: 调整音高</span>
+                </div>
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-medium text-muted-foreground uppercase">频率</label>
                   
@@ -189,7 +214,7 @@ function MatchPage() {
                   className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
                 />
                 <p className="text-[10px] text-muted-foreground text-right">
-                  提示：如果感觉声音相似，请点击箭头检查高低八度
+                  提示：如果感觉声音相似，请点击箭头检查高低八度（粗略调整）
                 </p>
               </div>
               
@@ -417,6 +442,9 @@ function MatchPage() {
           
           {/* --- Modulation Control (AM) --- */}
           <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">步骤 3: 微调质感</span>
+            </div>
              <div className="flex justify-between items-center">
                 <h3 className="text-lg font-semibold flex items-center gap-2">
                   <Zap className="w-5 h-5" /> 幅度调制 (AM)
