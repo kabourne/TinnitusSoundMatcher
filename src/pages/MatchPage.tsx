@@ -1,5 +1,5 @@
 import { useAudioStore } from '../store/useAudioStore';
-import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight } from 'lucide-react';
+import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 
@@ -8,12 +8,23 @@ function MatchPage() {
   const { 
     togglePlay, isPlaying, 
     volume, setVolume, frequency, setFrequency,
-    sourceType, setSourceType,
+    oscillatorEnabled, setOscillatorEnabled,
+    noiseEnabled, setNoiseEnabled,
+    oscillatorVolume, setOscillatorVolume,
+    noiseVolume, setNoiseVolume,
     oscillatorType, setOscillatorType,
     noiseType, setNoiseType,
+    filterType, setFilterType,
+    filterFrequency, setFilterFrequency,
+    filterQ, setFilterQ,
+    vibratoEnabled, setVibratoEnabled,
+    vibratoRate, setVibratoRate,
+    vibratoDepth, setVibratoDepth,
     isModulationEnabled, setModulationEnabled,
     modulationRate, setModulationRate,
-    modulationDepth, setModulationDepth
+    modulationDepth, setModulationDepth,
+    distortionAmount, setDistortionAmount,
+    reverbMix, setReverbMix
   } = useAudioStore();
 
   return (
@@ -43,32 +54,25 @@ function MatchPage() {
 
         <div className="grid md:grid-cols-2 gap-8">
           
-          {/* --- Left Column: Source Control --- */}
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Waves className="w-5 h-5" /> 基础声源
-            </h3>
-            
-            {/* Source Select */}
-            <div className="flex gap-2 bg-secondary/50 p-1 rounded-lg">
-              {(['oscillator', 'noise'] as const).map(type => (
-                <button
-                  key={type}
-                  onClick={() => setSourceType(type)}
-                  className={cn(
-                    "flex-1 py-2 rounded-md text-sm font-medium transition-all capitalize",
-                    sourceType === type 
-                      ? "bg-background text-foreground shadow-sm ring-1 ring-border" 
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {type === 'oscillator' ? '纯音' : '噪声'}
-                </button>
-              ))}
+          {/* --- Left Column: Tone Generator --- */}
+          <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Radio className="w-5 h-5" /> 纯音发生器
+              </h3>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input 
+                  type="checkbox" 
+                  className="sr-only peer"
+                  checked={oscillatorEnabled}
+                  onChange={(e) => setOscillatorEnabled(e.target.checked)}
+                />
+                <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              </label>
             </div>
 
-            {/* Sub-Type Select */}
-            {sourceType === 'oscillator' ? (
+            <div className={cn("space-y-4 transition-opacity", oscillatorEnabled ? "opacity-100" : "opacity-40 pointer-events-none")}>
+              {/* Waveform Select */}
               <div className="grid grid-cols-2 gap-2">
                 {['sine', 'square', 'sawtooth', 'triangle'].map((t) => (
                   <button
@@ -85,7 +89,113 @@ function MatchPage() {
                   </button>
                 ))}
               </div>
-            ) : (
+
+              {/* Frequency */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <label className="text-xs font-medium text-muted-foreground uppercase">频率</label>
+                  <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{Math.round(frequency)} Hz</span>
+                </div>
+                <input
+                  type="range"
+                  min="20"
+                  max="12000"
+                  step="10"
+                  value={frequency}
+                  onChange={(e) => setFrequency(Number(e.target.value))}
+                  className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
+                />
+              </div>
+              
+              {/* Oscillator Volume */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <label className="text-xs font-medium text-muted-foreground uppercase">音量</label>
+                  <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{oscillatorVolume}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={oscillatorVolume}
+                  onChange={(e) => setOscillatorVolume(Number(e.target.value))}
+                  className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
+                />
+              </div>
+              
+              {/* Vibrato */}
+              <div className="pt-2 border-t border-border/50">
+                <div className="flex justify-between items-center mb-3">
+                  <label className="text-xs font-medium text-muted-foreground uppercase flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" /> 颤音 (Vibrato)
+                  </label>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input 
+                      type="checkbox" 
+                      className="sr-only peer"
+                      checked={vibratoEnabled}
+                      onChange={(e) => setVibratoEnabled(e.target.checked)}
+                    />
+                    <div className="w-9 h-5 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                  </label>
+                </div>
+                
+                <div className={cn("space-y-3", vibratoEnabled ? "opacity-100" : "opacity-40 pointer-events-none")}>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs text-muted-foreground">速率</label>
+                      <span className="font-mono text-xs text-primary">{vibratoRate.toFixed(1)} Hz</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.5"
+                      max="20"
+                      step="0.5"
+                      value={vibratoRate}
+                      onChange={(e) => setVibratoRate(Number(e.target.value))}
+                      className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-accent"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs text-muted-foreground">深度</label>
+                      <span className="font-mono text-xs text-primary">{vibratoDepth.toFixed(0)} Hz</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="50"
+                      step="1"
+                      value={vibratoDepth}
+                      onChange={(e) => setVibratoDepth(Number(e.target.value))}
+                      className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-accent"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* --- Right Column: Noise Generator --- */}
+          <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Waves className="w-5 h-5" /> 噪声发生器
+              </h3>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input 
+                  type="checkbox" 
+                  className="sr-only peer"
+                  checked={noiseEnabled}
+                  onChange={(e) => setNoiseEnabled(e.target.checked)}
+                />
+                <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              </label>
+            </div>
+
+            <div className={cn("space-y-4 transition-opacity", noiseEnabled ? "opacity-100" : "opacity-40 pointer-events-none")}>
+              {/* Noise Type Select */}
               <div className="grid grid-cols-3 gap-2">
                 {['white', 'pink', 'brown'].map((t) => (
                   <button
@@ -102,50 +212,113 @@ function MatchPage() {
                   </button>
                 ))}
               </div>
-            )}
-
-            {/* Frequency (Osc Only) */}
-            {sourceType === 'oscillator' && (
-              <div className="space-y-3 pt-2">
+              
+              {/* Noise Volume */}
+              <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-medium text-muted-foreground uppercase">频率</label>
-                  <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{Math.round(frequency)} Hz</span>
+                  <label className="text-xs font-medium text-muted-foreground uppercase">音量</label>
+                  <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{noiseVolume}%</span>
                 </div>
                 <input
                   type="range"
-                  min="20"
-                  max="12000"
-                  step="10"
-                  value={frequency}
-                  onChange={(e) => setFrequency(Number(e.target.value))}
+                  min="0"
+                  max="100"
+                  value={noiseVolume}
+                  onChange={(e) => setNoiseVolume(Number(e.target.value))}
                   className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
                 />
               </div>
-            )}
-            
-            {/* Volume */}
-            <div className="space-y-3 pt-2">
-              <div className="flex justify-between items-center">
-                <label className="text-xs font-medium text-muted-foreground uppercase">音量 (SL)</label>
-                <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{volume}%</span>
+              
+              {/* Filter Controls */}
+              <div className="pt-2 border-t border-border/50">
+                <div className="flex items-center gap-2 mb-3">
+                  <Filter className="w-4 h-4 text-muted-foreground" />
+                  <label className="text-xs font-medium text-muted-foreground uppercase">滤波器</label>
+                </div>
+                
+                {/* Filter Type */}
+                <div className="grid grid-cols-3 gap-2 mb-4">
+                  {(['lowpass', 'bandpass', 'highpass'] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setFilterType(t)}
+                      className={cn(
+                        "py-1.5 px-2 rounded-md text-xs font-medium border transition-colors",
+                        filterType === t
+                          ? "bg-primary/10 border-primary text-primary"
+                          : "bg-transparent border-border hover:border-primary/50"
+                      )}
+                    >
+                      {t === 'lowpass' ? '低通' : t === 'highpass' ? '高通' : '带通'}
+                    </button>
+                  ))}
+                </div>
+                
+                {/* Filter Frequency */}
+                <div className="space-y-2 mb-3">
+                  <div className="flex justify-between items-center">
+                    <label className="text-xs text-muted-foreground">截止频率</label>
+                    <span className="font-mono text-xs text-primary">{Math.round(filterFrequency)} Hz</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="20"
+                    max="20000"
+                    step="10"
+                    value={filterFrequency}
+                    onChange={(e) => setFilterFrequency(Number(e.target.value))}
+                    className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-accent"
+                  />
+                </div>
+                
+                {/* Filter Q */}
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <label className="text-xs text-muted-foreground">共振 (Q)</label>
+                    <span className="font-mono text-xs text-primary">{filterQ.toFixed(1)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.1"
+                    max="20"
+                    step="0.1"
+                    value={filterQ}
+                    onChange={(e) => setFilterQ(Number(e.target.value))}
+                    className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-accent"
+                  />
+                </div>
               </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
-              />
-              <p className="text-xs text-muted-foreground">基于校准值的相对响度</p>
             </div>
           </div>
+        </div>
+        
+        {/* --- Master Volume --- */}
+        <div className="space-y-3 pt-4 border-t border-border">
+          <div className="flex justify-between items-center">
+            <label className="text-sm font-medium text-foreground uppercase flex items-center gap-2">
+              <Volume2 className="w-4 h-4" /> 主音量 (SL)
+            </label>
+            <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{volume}%</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
+          />
+          <p className="text-xs text-muted-foreground">基于校准值的相对响度</p>
+        </div>
 
-          {/* --- Right Column: Modulation Control --- */}
+        {/* --- Modulation & Effects Section --- */}
+        <div className="grid md:grid-cols-2 gap-8">
+          
+          {/* --- Modulation Control (AM) --- */}
           <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
              <div className="flex justify-between items-center">
                 <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <Zap className="w-5 h-5" /> 复杂音特性
+                  <Zap className="w-5 h-5" /> 幅度调制 (AM)
                 </h3>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input 
@@ -163,7 +336,7 @@ function MatchPage() {
               {/* Modulation Rate */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-medium text-muted-foreground uppercase">调制速率 (Rate)</label>
+                  <label className="text-xs font-medium text-muted-foreground uppercase">调制速率</label>
                   <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{modulationRate} Hz</span>
                 </div>
                 <input
@@ -180,7 +353,7 @@ function MatchPage() {
               {/* Modulation Depth */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-medium text-muted-foreground uppercase">调制深度 (Depth)</label>
+                  <label className="text-xs font-medium text-muted-foreground uppercase">调制深度</label>
                   <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{Math.round(modulationDepth * 100)}%</span>
                 </div>
                 <input
@@ -194,6 +367,47 @@ function MatchPage() {
                 />
               </div>
 
+            </div>
+          </div>
+          
+          {/* --- Effects Panel --- */}
+          <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <Activity className="w-5 h-5" /> 效果器
+            </h3>
+            
+            {/* Distortion */}
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <label className="text-xs font-medium text-muted-foreground uppercase">失真</label>
+                <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{Math.round(distortionAmount * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={distortionAmount}
+                onChange={(e) => setDistortionAmount(Number(e.target.value))}
+                className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-accent"
+              />
+            </div>
+            
+            {/* Reverb */}
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <label className="text-xs font-medium text-muted-foreground uppercase">混响</label>
+                <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{Math.round(reverbMix * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={reverbMix}
+                onChange={(e) => setReverbMix(Number(e.target.value))}
+                className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-accent"
+              />
             </div>
           </div>
         </div>

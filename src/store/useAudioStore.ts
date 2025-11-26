@@ -1,21 +1,41 @@
 import { create } from 'zustand';
-import { audioManager, type OscillatorType, type NoiseType } from '../audio/AudioManager';
+import { audioManager, type OscillatorType, type NoiseType, type FilterType } from '../audio/AudioManager';
 
 interface AudioState {
   isInitialized: boolean;
   isPlaying: boolean;
   
-  // Core params
-  volume: number; // UI representation (0-100)
+  // Core params (legacy - kept for backward compatibility)
+  volume: number; // UI representation (0-100) - master volume
   frequency: number;
-  sourceType: 'oscillator' | 'noise';
+  sourceType: 'oscillator' | 'noise'; // legacy - kept for compatibility
   oscillatorType: OscillatorType;
   noiseType: NoiseType;
   
-  // Modulation
+  // Mixer: Individual source control
+  oscillatorEnabled: boolean;
+  noiseEnabled: boolean;
+  oscillatorVolume: number; // 0-100
+  noiseVolume: number; // 0-100
+  
+  // Filter (for noise)
+  filterType: FilterType;
+  filterFrequency: number;
+  filterQ: number;
+  
+  // Vibrato (FM for oscillator)
+  vibratoEnabled: boolean;
+  vibratoRate: number;
+  vibratoDepth: number; // in Hz
+  
+  // Modulation (AM)
   isModulationEnabled: boolean;
   modulationRate: number;
   modulationDepth: number;
+  
+  // Effects
+  distortionAmount: number; // 0-1
+  reverbMix: number; // 0-1
 
   // Panning
   pan: number; 
@@ -29,17 +49,40 @@ interface AudioState {
   stop: () => void;
   
   // Volume Handling
-  setVolume: (val: number) => void; // Sets relative volume based on calibration
+  setVolume: (val: number) => void; // Sets relative volume based on calibration (master)
   setAbsoluteVolumeDb: (db: number) => void; // For calibration step use only
   setCalibrationThreshold: (db: number) => void;
 
   setFrequency: (val: number) => void;
-  setSourceType: (type: 'oscillator' | 'noise') => void;
+  setSourceType: (type: 'oscillator' | 'noise') => void; // legacy
   setOscillatorType: (type: OscillatorType) => void;
   setNoiseType: (type: NoiseType) => void;
+  
+  // Mixer controls
+  setOscillatorEnabled: (enabled: boolean) => void;
+  setNoiseEnabled: (enabled: boolean) => void;
+  setOscillatorVolume: (val: number) => void; // 0-100
+  setNoiseVolume: (val: number) => void; // 0-100
+  
+  // Filter controls
+  setFilterType: (type: FilterType) => void;
+  setFilterFrequency: (freq: number) => void;
+  setFilterQ: (q: number) => void;
+  
+  // Vibrato controls
+  setVibratoEnabled: (enabled: boolean) => void;
+  setVibratoRate: (rate: number) => void;
+  setVibratoDepth: (depth: number) => void;
+  
+  // Modulation (AM)
   setModulationEnabled: (enabled: boolean) => void;
   setModulationRate: (rate: number) => void;
   setModulationDepth: (depth: number) => void;
+  
+  // Effects
+  setDistortionAmount: (amount: number) => void; // 0-1
+  setReverbMix: (mix: number) => void; // 0-1
+  
   setPan: (pan: number) => void;
   
   playTestTone: (pan: number) => void;
@@ -48,15 +91,36 @@ interface AudioState {
 export const useAudioStore = create<AudioState>((set, get) => ({
   isInitialized: false,
   isPlaying: false,
-  volume: 50, // Default relative volume
+  volume: 50, // Default relative volume (master)
   frequency: 1000,
-  sourceType: 'oscillator',
+  sourceType: 'oscillator', // legacy
   oscillatorType: 'sine',
   noiseType: 'white',
   
+  // Mixer
+  oscillatorEnabled: true,
+  noiseEnabled: false,
+  oscillatorVolume: 50,
+  noiseVolume: 50,
+  
+  // Filter
+  filterType: 'bandpass',
+  filterFrequency: 1000,
+  filterQ: 1,
+  
+  // Vibrato
+  vibratoEnabled: false,
+  vibratoRate: 5,
+  vibratoDepth: 10,
+  
+  // Modulation (AM)
   isModulationEnabled: false,
   modulationRate: 5,
   modulationDepth: 0.5,
+  
+  // Effects
+  distortionAmount: 0,
+  reverbMix: 0,
 
   pan: 0,
   calibrationThresholdDb: null,
@@ -67,42 +131,64 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   },
 
   togglePlay: () => {
-    const { isPlaying, sourceType, oscillatorType, noiseType, frequency } = get();
-    const { isModulationEnabled, modulationRate, modulationDepth, pan, volume, calibrationThresholdDb } = get();
+    const { isPlaying, oscillatorEnabled, noiseEnabled, oscillatorType, noiseType, frequency } = get();
+    const { 
+      isModulationEnabled, modulationRate, modulationDepth, 
+      vibratoEnabled, vibratoRate, vibratoDepth,
+      filterType, filterFrequency, filterQ,
+      distortionAmount, reverbMix,
+      pan, volume, calibrationThresholdDb,
+      oscillatorVolume, noiseVolume
+    } = get();
     
     if (isPlaying) {
       audioManager.stopAll();
       set({ isPlaying: false });
     } else {
-      if (sourceType === 'oscillator') {
-        audioManager.startOscillator(oscillatorType, frequency);
-      } else {
-        audioManager.startNoise(noiseType);
+      // Ensure at least one source is enabled
+      if (!oscillatorEnabled && !noiseEnabled) {
+        // If both are disabled, enable oscillator by default
+        set({ oscillatorEnabled: true });
       }
+      
+      const finalOscEnabled = oscillatorEnabled || (!oscillatorEnabled && !noiseEnabled);
+      const finalNoiseEnabled = noiseEnabled;
+      
+      // Start enabled sources
+      if (finalOscEnabled) {
+        audioManager.startOscillator(oscillatorType, frequency);
+        // Set volume immediately after starting
+        const vol = oscillatorVolume / 100;
+        audioManager.setOscillatorVolume(vol > 0 ? vol : 0.5); // Default to 0.5 if 0
+        audioManager.setVibrato(vibratoEnabled, vibratoRate, vibratoDepth);
+      }
+      
+      if (finalNoiseEnabled) {
+        audioManager.startNoise(noiseType);
+        // Set volume immediately after starting
+        const vol = noiseVolume / 100;
+        audioManager.setNoiseVolume(vol > 0 ? vol : 0.5); // Default to 0.5 if 0
+        audioManager.setFilterProperties(filterFrequency, filterType, filterQ);
+      }
+      
+      // Apply modulation and effects
       audioManager.setModulation(isModulationEnabled, modulationRate, modulationDepth);
+      audioManager.setDistortion(distortionAmount);
+      audioManager.setReverb(reverbMix);
       audioManager.setPan(pan);
       
-      // Calculate volume based on calibration
-      // If calibrated: output = threshold + (volume_slider_0_to_100 mapped to dB range)
-      // Let's say max added volume is +60dB over threshold.
-      // if vol=0 -> silent (handle separately)
-      // if vol=1 -> threshold
-      // if vol=100 -> threshold + 60dB
-      
-      const threshold = calibrationThresholdDb ?? -60; // Default fallback
+      // Calculate master volume based on calibration
+      const threshold = calibrationThresholdDb ?? -60;
       let targetDb = -Infinity;
       
       if (volume > 0) {
-         // Linear map 0-100 to 0-80 dB range above threshold?
-         // Standard audiometry: 0 to 120 dB HL.
-         // Let's say slider 0-100 represents 0 dB SL to 60 dB SL.
-         const sl = (volume / 100) * 60; // 0 to 60 range
-         targetDb = threshold + sl;
+        const sl = (volume / 100) * 60;
+        targetDb = threshold + sl;
       }
       
       audioManager.setMasterVolumeDb(targetDb);
       
-      set({ isPlaying: true });
+      set({ isPlaying: true, oscillatorEnabled: finalOscEnabled });
     }
   },
   
@@ -119,9 +205,6 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     if (val > 0) {
        // Map 0-100 relative to threshold
        // Example: 0 = 0 dB SL (just audible), 100 = 60 dB SL (loud)
-       // Actually, usually 0 on UI slider might mean "Silent/Off" or "0 SL".
-       // Let's make UI slider 0 be 0 dB SL.
-       const sl = (val / 100) * 80; // Allow up to 80dB over threshold? Careful. 
        // Let's stick to 60dB dynamic range for safety.
        targetDb = threshold + ((val / 100) * 60);
     }
@@ -143,58 +226,189 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   },
 
   setFrequency: (val) => {
-    audioManager.updateFrequency(val);
+    const { isPlaying, oscillatorEnabled } = get();
     set({ frequency: val });
+    if (isPlaying && oscillatorEnabled) {
+      audioManager.updateFrequency(val);
+    }
   },
 
   setSourceType: (type) => {
+    // Legacy method - now maps to mixer controls
     const { isPlaying } = get();
-    if (isPlaying) {
-      if (type === 'oscillator') {
+    if (type === 'oscillator') {
+      set({ oscillatorEnabled: true, noiseEnabled: false, sourceType: type });
+      if (isPlaying) {
+        audioManager.stopNoise();
         audioManager.startOscillator(get().oscillatorType, get().frequency);
-      } else {
+        audioManager.setOscillatorVolume(get().oscillatorVolume / 100);
+      }
+    } else {
+      set({ oscillatorEnabled: false, noiseEnabled: true, sourceType: type });
+      if (isPlaying) {
+        audioManager.stopOscillator();
         audioManager.startNoise(get().noiseType);
+        audioManager.setNoiseVolume(get().noiseVolume / 100);
       }
     }
-    set({ sourceType: type });
+  },
+  
+  // Mixer controls
+  setOscillatorEnabled: (enabled) => {
+    const { isPlaying, oscillatorType, frequency, oscillatorVolume } = get();
+    set({ oscillatorEnabled: enabled });
+    if (isPlaying) {
+      if (enabled) {
+        audioManager.startOscillator(oscillatorType, frequency);
+        audioManager.setOscillatorVolume(oscillatorVolume / 100);
+      } else {
+        audioManager.stopOscillator();
+      }
+    }
+  },
+  
+  setNoiseEnabled: (enabled) => {
+    const { isPlaying, noiseType, noiseVolume, filterType, filterFrequency, filterQ } = get();
+    set({ noiseEnabled: enabled });
+    if (isPlaying) {
+      if (enabled) {
+        audioManager.startNoise(noiseType);
+        audioManager.setNoiseVolume(noiseVolume / 100);
+        audioManager.setFilterProperties(filterFrequency, filterType, filterQ);
+      } else {
+        audioManager.stopNoise();
+      }
+    }
+  },
+  
+  setOscillatorVolume: (val) => {
+    const { isPlaying, oscillatorEnabled } = get();
+    set({ oscillatorVolume: val });
+    if (isPlaying && oscillatorEnabled) {
+      audioManager.setOscillatorVolume(val / 100);
+    }
+  },
+  
+  setNoiseVolume: (val) => {
+    const { isPlaying, noiseEnabled } = get();
+    set({ noiseVolume: val });
+    if (isPlaying && noiseEnabled) {
+      audioManager.setNoiseVolume(val / 100);
+    }
+  },
+  
+  // Filter controls
+  setFilterType: (type) => {
+    const { isPlaying, noiseEnabled, filterFrequency, filterQ } = get();
+    set({ filterType: type });
+    if (isPlaying && noiseEnabled) {
+      audioManager.setFilterProperties(filterFrequency, type, filterQ);
+    }
+  },
+  
+  setFilterFrequency: (freq) => {
+    const { isPlaying, noiseEnabled, filterType, filterQ } = get();
+    set({ filterFrequency: freq });
+    if (isPlaying && noiseEnabled) {
+      audioManager.setFilterProperties(freq, filterType, filterQ);
+    }
+  },
+  
+  setFilterQ: (q) => {
+    const { isPlaying, noiseEnabled, filterType, filterFrequency } = get();
+    set({ filterQ: q });
+    if (isPlaying && noiseEnabled) {
+      audioManager.setFilterProperties(filterFrequency, filterType, q);
+    }
+  },
+  
+  // Vibrato controls
+  setVibratoEnabled: (enabled) => {
+    const { isPlaying, oscillatorEnabled, vibratoRate, vibratoDepth } = get();
+    set({ vibratoEnabled: enabled });
+    if (isPlaying && oscillatorEnabled) {
+      audioManager.setVibrato(enabled, vibratoRate, vibratoDepth);
+    }
+  },
+  
+  setVibratoRate: (rate) => {
+    const { isPlaying, oscillatorEnabled, vibratoEnabled, vibratoDepth } = get();
+    set({ vibratoRate: rate });
+    if (isPlaying && oscillatorEnabled && vibratoEnabled) {
+      audioManager.setVibrato(true, rate, vibratoDepth);
+    }
+  },
+  
+  setVibratoDepth: (depth) => {
+    const { isPlaying, oscillatorEnabled, vibratoEnabled, vibratoRate } = get();
+    set({ vibratoDepth: depth });
+    if (isPlaying && oscillatorEnabled && vibratoEnabled) {
+      audioManager.setVibrato(true, vibratoRate, depth);
+    }
   },
 
   setOscillatorType: (type) => {
-    const { isPlaying, sourceType } = get();
-    if (isPlaying && sourceType === 'oscillator') {
-      audioManager.setOscillatorType(type);
-    }
+    const { isPlaying, oscillatorEnabled, frequency, oscillatorVolume } = get();
     set({ oscillatorType: type });
+    if (isPlaying && oscillatorEnabled) {
+      // Need to restart to change type
+      audioManager.stopOscillator();
+      audioManager.startOscillator(type, frequency);
+      audioManager.setOscillatorVolume(oscillatorVolume / 100);
+    }
   },
 
   setNoiseType: (type) => {
-    const { isPlaying, sourceType } = get();
-    if (isPlaying && sourceType === 'noise') {
-      audioManager.startNoise(type);
-    }
+    const { isPlaying, noiseEnabled, noiseVolume, filterType, filterFrequency, filterQ } = get();
     set({ noiseType: type });
+    if (isPlaying && noiseEnabled) {
+      // Need to restart to change type
+      audioManager.stopNoise();
+      audioManager.startNoise(type);
+      audioManager.setNoiseVolume(noiseVolume / 100);
+      audioManager.setFilterProperties(filterFrequency, filterType, filterQ);
+    }
   },
   
   setModulationEnabled: (enabled) => {
-    const { modulationRate, modulationDepth } = get();
-    audioManager.setModulation(enabled, modulationRate, modulationDepth);
+    const { isPlaying, modulationRate, modulationDepth } = get();
     set({ isModulationEnabled: enabled });
+    if (isPlaying) {
+      audioManager.setModulation(enabled, modulationRate, modulationDepth);
+    }
   },
   
   setModulationRate: (rate) => {
-    const { isModulationEnabled, modulationDepth } = get();
-    if (isModulationEnabled) {
+    const { isPlaying, isModulationEnabled, modulationDepth } = get();
+    set({ modulationRate: rate });
+    if (isPlaying && isModulationEnabled) {
       audioManager.setModulation(true, rate, modulationDepth);
     }
-    set({ modulationRate: rate });
   },
   
   setModulationDepth: (depth) => {
-    const { isModulationEnabled, modulationRate } = get();
-    if (isModulationEnabled) {
+    const { isPlaying, isModulationEnabled, modulationRate } = get();
+    set({ modulationDepth: depth });
+    if (isPlaying && isModulationEnabled) {
       audioManager.setModulation(true, modulationRate, depth);
     }
-    set({ modulationDepth: depth });
+  },
+  
+  // Effects
+  setDistortionAmount: (amount) => {
+    const { isPlaying } = get();
+    set({ distortionAmount: amount });
+    if (isPlaying) {
+      audioManager.setDistortion(amount);
+    }
+  },
+  
+  setReverbMix: (mix) => {
+    const { isPlaying } = get();
+    set({ reverbMix: mix });
+    if (isPlaying) {
+      audioManager.setReverb(mix);
+    }
   },
   
   setPan: (pan) => {
