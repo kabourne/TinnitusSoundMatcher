@@ -1,5 +1,5 @@
 import { useAudioStore } from '../store/useAudioStore';
-import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, CheckCircle } from 'lucide-react';
+import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { tinnitusPresets } from '../data/tinnitusPresets';
 function MatchPage() {
   const navigate = useNavigate();
   const [calibrationFeedback, setCalibrationFeedback] = useState<string | null>(null);
+  const [soundCategory, setSoundCategory] = useState<'tone' | 'noise' | null>(null);
   
   const { 
     togglePlay, isPlaying, 
@@ -56,6 +57,102 @@ function MatchPage() {
     setTimeout(() => setCalibrationFeedback(null), 3000);
   };
 
+  // Handle category selection
+  const handleCategorySelect = (category: 'tone' | 'noise') => {
+    setSoundCategory(category);
+    if (category === 'tone') {
+      setOscillatorEnabled(true);
+      setNoiseEnabled(false);
+    } else {
+      setNoiseEnabled(true);
+      setOscillatorEnabled(false);
+    }
+  };
+
+  // Handle back to selection
+  const handleBackToSelection = () => {
+    setSoundCategory(null);
+    if (isPlaying) {
+      togglePlay(); // Stop audio if playing
+    }
+  };
+
+  // Enhanced preset handler that sets category
+  const handlePresetApply = (preset: typeof tinnitusPresets[0]) => {
+    applyPreset(preset);
+    // Determine category from preset
+    if (preset.oscillatorEnabled) {
+      setSoundCategory('tone');
+      setOscillatorEnabled(true);
+      setNoiseEnabled(false);
+    } else if (preset.noiseEnabled) {
+      setSoundCategory('noise');
+      setNoiseEnabled(true);
+      setOscillatorEnabled(false);
+    }
+  };
+
+  // Selection Screen (when no category is selected)
+  if (!soundCategory) {
+    return (
+      <div className="min-h-screen bg-background text-foreground p-8 flex flex-col items-center">
+        <header className="mb-8 text-center">
+          <h1 className="text-3xl font-bold text-primary mb-2">耳鸣声音匹配</h1>
+          <p className="text-sm text-muted-foreground">步骤 3/5: 调节参数以匹配您听到的声音</p>
+        </header>
+
+        {/* Main Category Selection */}
+        <div className="w-full max-w-4xl mb-8">
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold mb-2">您的声音听起来更像哪种？</h2>
+            <p className="text-sm text-muted-foreground">选择最接近您耳鸣声音的类型</p>
+          </div>
+          
+          <div className="flex flex-col md:flex-row gap-6 justify-center mb-8">
+            {/* Tone Selection Card */}
+            <button
+              onClick={() => handleCategorySelect('tone')}
+              className="flex-1 p-8 bg-card border-2 border-border hover:border-primary rounded-xl text-center transition-all hover:shadow-lg transform hover:scale-105"
+            >
+              <div className="text-6xl mb-4">🔔</div>
+              <h3 className="text-xl font-bold mb-2">单音/哨声</h3>
+              <p className="text-muted-foreground text-sm">类似耳鸣、汽笛、电子音</p>
+            </button>
+
+            {/* Noise Selection Card */}
+            <button
+              onClick={() => handleCategorySelect('noise')}
+              className="flex-1 p-8 bg-card border-2 border-border hover:border-primary rounded-xl text-center transition-all hover:shadow-lg transform hover:scale-105"
+            >
+              <div className="text-6xl mb-4">🌊</div>
+              <h3 className="text-xl font-bold mb-2">噪声/杂音</h3>
+              <p className="text-muted-foreground text-sm">类似电流、瀑布、收音机雪花</p>
+            </button>
+          </div>
+
+          {/* Quick Presets as Common Examples */}
+          <div className="bg-card p-6 rounded-xl border border-border shadow-lg">
+            <h2 className="text-lg font-semibold mb-3 text-center">或从常见声音开始</h2>
+            <p className="text-xs text-muted-foreground mb-4 text-center">点击最接近您耳鸣声音的预设，快速开始匹配</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              {tinnitusPresets.map((preset) => (
+                <button
+                  key={preset.id}
+                  onClick={() => handlePresetApply(preset)}
+                  className="px-4 py-2.5 bg-secondary hover:bg-secondary/80 rounded-full text-sm font-medium transition-all border border-border/50 hover:border-primary/50 hover:shadow-sm flex items-center gap-2"
+                >
+                  <span className="text-base">{preset.emoji}</span>
+                  <span>{preset.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Main Control Panel (when category is selected)
   return (
     <div className="min-h-screen bg-background text-foreground p-8 flex flex-col items-center">
       <header className="mb-8 text-center">
@@ -63,24 +160,15 @@ function MatchPage() {
         <p className="text-sm text-muted-foreground">步骤 3/5: 调节参数以匹配您听到的声音</p>
       </header>
 
-      {/* Step 1: Quick Presets */}
-      <div className="w-full max-w-2xl mb-6">
-        <div className="bg-card p-6 rounded-xl border border-border shadow-lg">
-          <h2 className="text-lg font-semibold mb-3 text-center">步骤 1: 选择起始点</h2>
-          <p className="text-xs text-muted-foreground mb-4 text-center">点击最接近您耳鸣声音的预设，快速开始匹配</p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {tinnitusPresets.map((preset) => (
-              <button
-                key={preset.id}
-                onClick={() => applyPreset(preset)}
-                className="px-4 py-2.5 bg-secondary hover:bg-secondary/80 rounded-full text-sm font-medium transition-all border border-border/50 hover:border-primary/50 hover:shadow-sm flex items-center gap-2"
-              >
-                <span className="text-base">{preset.emoji}</span>
-                <span>{preset.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* Back Button */}
+      <div className="w-full max-w-2xl mb-4">
+        <button
+          onClick={handleBackToSelection}
+          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          返回重新选择类型
+        </button>
       </div>
 
       <div className="w-full max-w-2xl space-y-8 bg-card p-8 rounded-xl border border-border shadow-lg">
@@ -134,9 +222,10 @@ function MatchPage() {
           </button>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className={cn("grid gap-8", soundCategory === 'tone' ? "md:grid-cols-1" : "md:grid-cols-1")}>
           
           {/* --- Left Column: Tone Generator --- */}
+          {soundCategory === 'tone' && (
           <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -287,8 +376,10 @@ function MatchPage() {
               </div>
             </div>
           </div>
+          )}
           
           {/* --- Right Column: Noise Generator --- */}
+          {soundCategory === 'noise' && (
           <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -401,6 +492,7 @@ function MatchPage() {
               </div>
             </div>
           </div>
+          )}
         </div>
         
         {/* --- Master Volume with In-situ Calibration --- */}
@@ -438,9 +530,10 @@ function MatchPage() {
         </div>
 
         {/* --- Modulation & Effects Section --- */}
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className={cn("grid gap-8", soundCategory === 'tone' ? "md:grid-cols-2" : "md:grid-cols-1")}>
           
           {/* --- Modulation Control (AM) --- */}
+          {soundCategory === 'tone' && (
           <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
             <div className="flex items-center gap-2 mb-2">
               <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">步骤 3: 微调质感</span>
@@ -498,6 +591,7 @@ function MatchPage() {
 
             </div>
           </div>
+          )}
           
           {/* --- Effects Panel --- */}
           <div className="space-y-6 p-6 bg-secondary/20 rounded-lg border border-border/50">
