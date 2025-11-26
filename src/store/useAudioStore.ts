@@ -426,6 +426,7 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     audioManager.setMasterVolumeDb(-20); // Comfortable volume for check
     
     audioManager.startOscillator('sine', 440);
+    audioManager.setOscillatorVolume(0.5); // Set oscillator volume to hear the tone
     set({ isPlaying: true, pan });
     
     setTimeout(() => {
