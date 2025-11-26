@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAudioStore } from '../store/useAudioStore';
 import { useNavigate } from 'react-router-dom';
-import { Clock, Play, Square, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react';
+import { Clock, Play, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 type RIResult = 'disappeared' | 'partial' | 'unchanged' | 'worsened';
@@ -15,7 +15,6 @@ export default function RIPage() {
     volume,
     setVolume,
     mmlVolume,
-    calibrationThresholdDb,
     riResult,
     setRiResult
   } = useAudioStore();
@@ -23,24 +22,29 @@ export default function RIPage() {
   const [phase, setPhase] = useState<'intro' | 'masking' | 'survey' | 'complete'>('intro');
   const [timeRemaining, setTimeRemaining] = useState(60);
   const [selectedResult, setSelectedResult] = useState<RIResult | null>(riResult);
+  const maskingStartedRef = useRef(false);
 
   // Calculate masking volume (MML + 10dB, capped at 100)
-  const threshold = calibrationThresholdDb ?? -60;
   const mmlVolumeValue = mmlVolume ?? volume;
   const mmlDbSL = (mmlVolumeValue / 100) * 60;
   const maskingDbSL = Math.min(60, mmlDbSL + 10); // Add 10dB SL, cap at 60dB SL
   const maskingVolume = Math.min(100, Math.round((maskingDbSL / 60) * 100));
 
   useEffect(() => {
-    // Set volume to masking level when starting
-    if (phase === 'masking' && !isPlaying) {
+    // Set volume to masking level when phase changes to 'masking'
+    if (phase === 'masking' && !maskingStartedRef.current) {
+      maskingStartedRef.current = true;
       setVolume(maskingVolume);
-      togglePlay();
+      if (!isPlaying) {
+        togglePlay();
+      }
+    } else if (phase !== 'masking') {
+      maskingStartedRef.current = false;
     }
   }, [phase, maskingVolume, setVolume, togglePlay, isPlaying]);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
     
     if (phase === 'masking' && timeRemaining > 0) {
       interval = setInterval(() => {

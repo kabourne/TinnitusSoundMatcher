@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAudioStore } from '../store/useAudioStore';
 import { useNavigate } from 'react-router-dom';
 import { Volume2, Play, Square, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react';
@@ -14,19 +14,9 @@ export default function MMLPage() {
     setVolume,
     frequency,
     oscillatorEnabled,
-    noiseEnabled,
     oscillatorType,
     noiseType,
     filterFrequency,
-    filterType,
-    filterQ,
-    vibratoEnabled,
-    vibratoRate,
-    vibratoDepth,
-    isModulationEnabled,
-    modulationRate,
-    modulationDepth,
-    pan,
     calibrationThresholdDb,
     mmlVolume,
     setMmlVolume
@@ -34,29 +24,33 @@ export default function MMLPage() {
 
   const [localVolume, setLocalVolume] = useState(volume);
   const [isConfirmed, setIsConfirmed] = useState(false);
+  const isFirstMount = useRef(true);
 
   // Initialize with matched sound settings
   useEffect(() => {
-    // Set initial volume to matched volume
-    setLocalVolume(volume);
-    
-    // Auto-start playback when component mounts
-    if (!isPlaying) {
-      // Small delay to ensure audio context is ready
-      const timer = setTimeout(() => {
-        togglePlay();
-      }, 100);
-      return () => {
-        clearTimeout(timer);
-        stop();
-      };
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      // Set initial volume to matched volume
+      setLocalVolume(volume);
+      
+      // Auto-start playback when component mounts
+      if (!isPlaying) {
+        // Small delay to ensure audio context is ready
+        const timer = setTimeout(() => {
+          togglePlay();
+        }, 100);
+        return () => {
+          clearTimeout(timer);
+          stop();
+        };
+      }
     }
     
     return () => {
       // Cleanup on unmount
       stop();
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isPlaying, volume, togglePlay, stop]);
 
   const handleVolumeChange = (val: number) => {
     setLocalVolume(val);

@@ -145,8 +145,14 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   riResult: null,
 
   initializeAudio: async () => {
-    await audioManager.initialize();
-    set({ isInitialized: true });
+    try {
+      await audioManager.initialize();
+      set({ isInitialized: true });
+    } catch (error) {
+      console.error('Failed to initialize audio:', error);
+      // Could add error state here if needed
+      throw error; // Re-throw to allow UI to handle
+    }
   },
 
   togglePlay: () => {

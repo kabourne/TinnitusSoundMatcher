@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useAudioStore } from '../store/useAudioStore';
 import { useNavigate } from 'react-router-dom';
 import { Headphones, Ear, CheckCircle, XCircle, Volume2 } from 'lucide-react';
-import { cn } from '../lib/utils';
 
 export default function HeadphoneCheck() {
   const { playTestTone } = useAudioStore();
@@ -19,11 +18,6 @@ export default function HeadphoneCheck() {
   };
 
   const playNextTone = () => {
-    if (testCount >= 3) {
-      finishTest();
-      return;
-    }
-    
     // Random side: 0 = Left, 1 = Right
     const isRight = Math.random() > 0.5;
     const side = isRight ? 'right' : 'left';
@@ -36,35 +30,23 @@ export default function HeadphoneCheck() {
   const handleUserChoice = (choice: 'left' | 'right') => {
     const isCorrect = choice === currentTestSide;
     
-    if (isCorrect) {
-      setCorrectCount(prev => prev + 1);
-    }
-    setTestCount(prev => prev + 1);
+    // Calculate new counts using current state values
+    const newCorrectCount = correctCount + (isCorrect ? 1 : 0);
+    const newTestCount = testCount + 1;
+    
+    // Update state
+    setCorrectCount(newCorrectCount);
+    setTestCount(newTestCount);
 
-    // Delay slightly before next tone
+    // Delay slightly before next tone or result
     setTimeout(() => {
-      if (testCount + 1 >= 3) {
-        // Check result immediately after 3rd attempt
-        if (isCorrect && correctCount >= 2) { // 3 out of 3 correct implies success, but allow 1 mistake? Let's strict: 3/3
-             // Logic here is tricky because setState is async.
-             // Better to just increment and check in render or useEffect, but simple logic:
-             // If this was the 3rd test, we are done.
-             setStep(correctCount + (isCorrect ? 1 : 0) === 3 ? 'success' : 'fail');
-        } else {
-             setStep('fail');
-        }
+      if (newTestCount >= 3) {
+        // Check result after 3rd attempt
+        setStep(newCorrectCount === 3 ? 'success' : 'fail');
       } else {
         playNextTone();
       }
     }, 500);
-  };
-
-  const finishTest = () => {
-    if (correctCount === 3) {
-      setStep('success');
-    } else {
-      setStep('fail');
-    }
   };
 
   return (

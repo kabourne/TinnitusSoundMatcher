@@ -79,6 +79,10 @@ class AudioManager {
     this.mixer.connect(this.modulationGain);
   }
 
+  /**
+   * Gets the singleton instance of AudioManager.
+   * @returns The AudioManager instance
+   */
   public static getInstance(): AudioManager {
     if (!AudioManager.instance) {
       AudioManager.instance = new AudioManager();
@@ -86,6 +90,10 @@ class AudioManager {
     return AudioManager.instance;
   }
 
+  /**
+   * Initializes the audio context. Must be called after user interaction.
+   * @returns Promise that resolves when audio is ready
+   */
   public async initialize() {
     await Tone.start();
     console.log('Audio Context Started');
@@ -93,6 +101,11 @@ class AudioManager {
 
   // --- Oscillator Control ---
   
+  /**
+   * Starts the oscillator with specified type and frequency.
+   * @param type - Waveform type (sine, square, sawtooth, triangle)
+   * @param frequency - Frequency in Hz (default: 440)
+   */
   public startOscillator(type: OscillatorType = 'sine', frequency: number = 440) {
     // Don't stop noise if it's enabled - allow mixing
     if (this.oscillator) {
@@ -105,6 +118,9 @@ class AudioManager {
     this.oscillator.start();
   }
   
+  /**
+   * Stops and disposes the oscillator.
+   */
   public stopOscillator() {
     if (this.oscillator) {
       this.oscillator.stop();
@@ -113,24 +129,40 @@ class AudioManager {
     }
   }
 
+  /**
+   * Updates the oscillator frequency with smooth ramping.
+   * @param frequency - New frequency in Hz
+   */
   public updateFrequency(frequency: number) {
     if (this.oscillator) {
       this.oscillator.frequency.rampTo(frequency, 0.1);
     }
   }
 
+  /**
+   * Sets the oscillator waveform type.
+   * @param type - Waveform type (sine, square, sawtooth, triangle)
+   */
   public setOscillatorType(type: OscillatorType) {
     if (this.oscillator) {
       this.oscillator.type = type;
     }
   }
   
+  /**
+   * Sets the oscillator volume (0-1).
+   * @param volume - Volume level from 0 to 1
+   */
   public setOscillatorVolume(volume: number) {
     // volume is 0-1
     // Use immediate value setting for better responsiveness
     this.oscillatorGain.gain.value = volume;
   }
   
+  /**
+   * Enables or disables the oscillator with smooth volume transition.
+   * @param enabled - Whether to enable the oscillator
+   */
   public setOscillatorEnabled(enabled: boolean) {
     if (enabled && !this.oscillator) {
       // Will need to be started with startOscillator
@@ -144,6 +176,10 @@ class AudioManager {
 
   // --- Noise Control ---
 
+  /**
+   * Starts the noise generator with specified type.
+   * @param type - Noise type (white, pink, brown)
+   */
   public startNoise(type: NoiseType = 'white') {
     // Don't stop oscillator if it's enabled - allow mixing
     if (this.noise) {
@@ -164,6 +200,9 @@ class AudioManager {
     this.noise.start();
   }
   
+  /**
+   * Stops and disposes the noise generator and its filter.
+   */
   public stopNoise() {
     if (this.noise) {
       this.noise.stop();
@@ -175,13 +214,21 @@ class AudioManager {
       this.noiseFilter = null;
     }
   }
-  
+
+  /**
+   * Sets the noise volume (0-1).
+   * @param volume - Volume level from 0 to 1
+   */
   public setNoiseVolume(volume: number) {
     // volume is 0-1
     // Use immediate value setting for better responsiveness
     this.noiseGain.gain.value = volume;
   }
   
+  /**
+   * Enables or disables the noise generator with smooth volume transition.
+   * @param enabled - Whether to enable the noise generator
+   */
   public setNoiseEnabled(enabled: boolean) {
     if (enabled && !this.noise) {
       // Will need to be started with startNoise
@@ -195,6 +242,12 @@ class AudioManager {
   
   // --- Advanced Filter Control ---
   
+  /**
+   * Sets filter properties for noise filtering.
+   * @param freq - Filter frequency in Hz
+   * @param type - Filter type (lowpass, highpass, bandpass)
+   * @param Q - Q factor (resonance/bandwidth)
+   */
   public setFilterProperties(freq: number, type: FilterType, Q: number) {
     this.filterFrequency = freq;
     this.filterType = type;
@@ -210,6 +263,12 @@ class AudioManager {
   // --- Modulation (Complex Sounds) ---
   // AM - Amplitude Modulation
 
+  /**
+   * Sets amplitude modulation (AM) parameters.
+   * @param enabled - Whether to enable modulation
+   * @param rate - Modulation rate in Hz (default: 5)
+   * @param depth - Modulation depth 0-1 (default: 0.5)
+   */
   public setModulation(enabled: boolean, rate: number = 5, depth: number = 0.5) {
     if (enabled) {
       this.modulationLFO.frequency.rampTo(rate, 0.1);
@@ -228,6 +287,12 @@ class AudioManager {
   
   // --- Vibrato (Frequency Modulation) ---
   
+  /**
+   * Sets vibrato (frequency modulation) for oscillator.
+   * @param enabled - Whether to enable vibrato
+   * @param rate - Vibrato rate in Hz (default: 5)
+   * @param depth - Vibrato depth in Hz (default: 10)
+   */
   public setVibrato(enabled: boolean, rate: number = 5, depth: number = 10) {
     // depth is in Hz (frequency offset)
     if (enabled && this.oscillator) {
@@ -254,17 +319,29 @@ class AudioManager {
 
   // --- Spatial / Pan ---
 
+  /**
+   * Sets stereo panning (-1 = left, 0 = center, 1 = right).
+   * @param pan - Pan value from -1 to 1
+   */
   public setPan(pan: number) {
     this.panner.pan.rampTo(pan, 0.1);
   }
   
   // --- Effects ---
   
+  /**
+   * Sets distortion amount.
+   * @param amount - Distortion amount from 0 to 1
+   */
   public setDistortion(amount: number) {
     // amount is 0-1
     this.distortion.distortion = amount;
   }
   
+  /**
+   * Sets reverb mix (wet/dry ratio).
+   * @param mix - Reverb mix from 0 to 1
+   */
   public setReverb(mix: number) {
     // mix is 0-1 (wet/dry)
     this.reverb.wet.value = mix;
@@ -294,10 +371,47 @@ class AudioManager {
     }
   }
 
+  /**
+   * Stops all audio sources (oscillator and noise).
+   */
   public stopAll() {
     this.stopSources();
   }
   
+  /**
+   * Disposes all audio nodes and resources.
+   * Call this when completely done with audio to free memory.
+   */
+  public dispose() {
+    this.stopSources();
+    
+    // Dispose sources
+    this.oscillator?.dispose();
+    this.noise?.dispose();
+    this.noiseFilter?.dispose();
+    this.vibratoLFO?.dispose();
+    
+    // Dispose effects and modulation
+    this.modulationLFO.dispose();
+    this.modulationGain.dispose();
+    this.distortion.dispose();
+    this.reverb.dispose();
+    
+    // Dispose mixer and gains
+    this.mixer.dispose();
+    this.oscillatorGain.dispose();
+    this.noiseGain.dispose();
+    
+    // Dispose spatial and master
+    this.panner.dispose();
+    this.masterGain.dispose();
+    this.limiter.dispose();
+  }
+  
+  /**
+   * Gets the current active source type.
+   * @returns Current source type or null if none active
+   */
   public getSourceType(): 'oscillator' | 'noise' | 'both' | null {
     const hasOsc = !!this.oscillator;
     const hasNoise = !!this.noise;

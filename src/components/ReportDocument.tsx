@@ -1,4 +1,4 @@
-import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 
 // Register a standard font (optional, but good for Chinese characters if we had a font file, 
 // for now using standard Helvetica which doesn't support Chinese well. 
@@ -106,67 +106,67 @@ export const TinnitusReportDocument = ({ data }: ReportProps) => {
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.title}>Tinnitus Matching Report</Text>
+          <Text style={styles.title}>Tinnitus Matching Report (耳鸣匹配报告)</Text>
           <Text style={styles.subtitle}>Generated on {data.date}</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Acoustic Parameters</Text>
+          <Text style={styles.sectionTitle}>Acoustic Parameters (声学参数)</Text>
           
           <View style={styles.row}>
-            <Text style={styles.label}>Matched Pitch (Frequency):</Text>
+            <Text style={styles.label}>Matched Pitch / Frequency (匹配音高/频率):</Text>
             <Text style={styles.value}>{Math.round(data.frequency)} Hz</Text>
           </View>
           
           <View style={styles.row}>
-            <Text style={styles.label}>Matched Loudness (SL):</Text>
+            <Text style={styles.label}>Matched Loudness / SL (匹配响度/感觉级):</Text>
             <Text style={styles.value}>~{estimatedSL} dB SL</Text>
           </View>
 
           <View style={styles.row}>
-            <Text style={styles.label}>Estimated Absolute Loudness:</Text>
+            <Text style={styles.label}>Estimated Absolute Loudness (估算绝对响度):</Text>
             <Text style={styles.value}>{matchedLoudnessDb} dB (Relative to Full Scale)</Text>
           </View>
           
            <View style={styles.row}>
-            <Text style={styles.label}>Reference Threshold:</Text>
+            <Text style={styles.label}>Reference Threshold (参考听阈):</Text>
             <Text style={styles.value}>{data.calibrationDb} dB</Text>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Sound Characteristics</Text>
+          <Text style={styles.sectionTitle}>Sound Characteristics (声音特征)</Text>
           
           <View style={styles.row}>
-            <Text style={styles.label}>Source Type:</Text>
-            <Text style={styles.value}>{data.sourceType === 'oscillator' ? 'Pure Tone / Oscillator' : 'Narrowband Noise'}</Text>
+            <Text style={styles.label}>Source Type (声源类型):</Text>
+            <Text style={styles.value}>{data.sourceType === 'oscillator' ? 'Pure Tone / Oscillator (纯音)' : 'Narrowband Noise (窄带噪声)'}</Text>
           </View>
 
           {data.sourceType === 'oscillator' ? (
              <View style={styles.row}>
-                <Text style={styles.label}>Waveform:</Text>
+                <Text style={styles.label}>Waveform (波形):</Text>
                 <Text style={styles.value}>{data.oscillatorType}</Text>
              </View>
           ) : (
              <View style={styles.row}>
-                <Text style={styles.label}>Noise Color:</Text>
+                <Text style={styles.label}>Noise Color (噪声类型):</Text>
                 <Text style={styles.value}>{data.noiseType}</Text>
              </View>
           )}
 
           <View style={styles.row}>
-            <Text style={styles.label}>Modulation (Complexity):</Text>
-            <Text style={styles.value}>{data.isModulation ? 'Enabled' : 'None (Steady)'}</Text>
+            <Text style={styles.label}>Modulation / Complexity (调制/复杂度):</Text>
+            <Text style={styles.value}>{data.isModulation ? 'Enabled (已启用)' : 'None / Steady (无/稳定)'}</Text>
           </View>
 
           {data.isModulation && (
             <>
               <View style={styles.row}>
-                <Text style={styles.label}>Modulation Rate:</Text>
+                <Text style={styles.label}>Modulation Rate (调制速率):</Text>
                 <Text style={styles.value}>{data.modRate} Hz</Text>
               </View>
               <View style={styles.row}>
-                <Text style={styles.label}>Modulation Depth:</Text>
+                <Text style={styles.label}>Modulation Depth (调制深度):</Text>
                 <Text style={styles.value}>{Math.round(data.modDepth * 100)}%</Text>
               </View>
             </>
@@ -174,20 +174,20 @@ export const TinnitusReportDocument = ({ data }: ReportProps) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Clinical Data</Text>
+          <Text style={styles.sectionTitle}>Clinical Data (临床数据)</Text>
           
           {data.sourceType === 'oscillator' && data.vibratoEnabled && (
             <>
               <View style={styles.row}>
-                <Text style={styles.label}>Vibrato (FM) Enabled:</Text>
-                <Text style={styles.value}>Yes</Text>
+                <Text style={styles.label}>Vibrato / FM Enabled (颤音/调频):</Text>
+                <Text style={styles.value}>Yes (是)</Text>
               </View>
               <View style={styles.row}>
-                <Text style={styles.label}>Vibrato Rate:</Text>
+                <Text style={styles.label}>Vibrato Rate (颤音速率):</Text>
                 <Text style={styles.value}>{data.vibratoRate.toFixed(1)} Hz</Text>
               </View>
               <View style={styles.row}>
-                <Text style={styles.label}>Vibrato Depth:</Text>
+                <Text style={styles.label}>Vibrato Depth (颤音深度):</Text>
                 <Text style={styles.value}>{data.vibratoDepth.toFixed(0)} Hz</Text>
               </View>
             </>
@@ -196,15 +196,15 @@ export const TinnitusReportDocument = ({ data }: ReportProps) => {
           {data.sourceType === 'noise' && (
             <>
               <View style={styles.row}>
-                <Text style={styles.label}>Center Frequency:</Text>
+                <Text style={styles.label}>Center Frequency (中心频率):</Text>
                 <Text style={styles.value}>{Math.round(data.filterFrequency)} Hz</Text>
               </View>
               <View style={styles.row}>
-                <Text style={styles.label}>Filter Type:</Text>
+                <Text style={styles.label}>Filter Type (滤波器类型):</Text>
                 <Text style={styles.value}>{data.filterType}</Text>
               </View>
               <View style={styles.row}>
-                <Text style={styles.label}>Bandwidth (Q-factor):</Text>
+                <Text style={styles.label}>Bandwidth / Q-factor (带宽/Q因子):</Text>
                 <Text style={styles.value}>{data.filterQ.toFixed(1)}</Text>
               </View>
             </>
@@ -213,7 +213,7 @@ export const TinnitusReportDocument = ({ data }: ReportProps) => {
           {data.mmlVolume !== null && (
             <>
               <View style={styles.row}>
-                <Text style={styles.label}>Minimum Masking Level (MML):</Text>
+                <Text style={styles.label}>Minimum Masking Level / MML (最小掩蔽级):</Text>
                 <Text style={styles.value}>{data.mmlVolume}% (~{Math.round((data.mmlVolume / 100) * 60)} dB SL)</Text>
               </View>
             </>
@@ -221,12 +221,12 @@ export const TinnitusReportDocument = ({ data }: ReportProps) => {
           
           {data.riResult !== null && (
             <View style={styles.row}>
-              <Text style={styles.label}>Residual Inhibition (RI):</Text>
+              <Text style={styles.label}>Residual Inhibition / RI (残余抑制):</Text>
               <Text style={styles.value}>
-                {data.riResult === 'disappeared' && 'Disappeared'}
-                {data.riResult === 'partial' && 'Partial Reduction'}
-                {data.riResult === 'unchanged' && 'Unchanged'}
-                {data.riResult === 'worsened' && 'Worsened'}
+                {data.riResult === 'disappeared' && 'Disappeared (完全消失)'}
+                {data.riResult === 'partial' && 'Partial Reduction (部分减弱)'}
+                {data.riResult === 'unchanged' && 'Unchanged (无变化)'}
+                {data.riResult === 'worsened' && 'Worsened (加重)'}
               </Text>
             </View>
           )}

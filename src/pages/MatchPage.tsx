@@ -1,5 +1,5 @@
 import { useAudioStore } from '../store/useAudioStore';
-import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, CheckCircle, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -7,7 +7,6 @@ import { tinnitusPresets } from '../data/tinnitusPresets';
 
 function MatchPage() {
   const navigate = useNavigate();
-  const [calibrationFeedback, setCalibrationFeedback] = useState<string | null>(null);
   const [soundCategory, setSoundCategory] = useState<'tone' | 'noise' | null>(null);
   
   const { 
@@ -31,7 +30,7 @@ function MatchPage() {
     distortionAmount, setDistortionAmount,
     reverbMix, setReverbMix,
     pan, setPan,
-    recalibrateAtCurrentFrequency,
+    calibrationThresholdDb,
     applyPreset
   } = useAudioStore();
 
@@ -48,13 +47,6 @@ function MatchPage() {
   const handleEarChange = (side: 'left' | 'both' | 'right') => {
     const panVal = side === 'left' ? -1 : side === 'right' ? 1 : 0;
     setPan(panVal);
-  };
-
-  // In-situ calibration handler
-  const handleSetThreshold = () => {
-    recalibrateAtCurrentFrequency();
-    setCalibrationFeedback('听阈基准已设置为当前音量 (0 dB SL)');
-    setTimeout(() => setCalibrationFeedback(null), 3000);
   };
 
   // Handle category selection
@@ -511,43 +503,46 @@ function MatchPage() {
             onChange={(e) => setVolume(Number(e.target.value))}
             className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
           />
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground">基于校准值的相对响度</p>
-            <button
-              onClick={handleSetThreshold}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-secondary hover:bg-secondary/80 text-foreground rounded-md transition-colors border border-border"
-              title="将当前音量设为该频率的听阈基准 (0 dB SL)"
-            >
-              <CheckCircle className="w-3.5 h-3.5" />
-              设为听阈基准
-            </button>
+          <div className="flex flex-col gap-0.5">
+            <p className="text-xs text-muted-foreground">调整整体响度以匹配耳鸣。基于步骤2的校准基准</p>
+            <p className="text-xs text-muted-foreground">0% = 0 dB SL（听阈），100% = 60 dB SL（较响）</p>
+            <p className="text-xs text-muted-foreground">操作提示：从较低音量开始，逐步增加至最接近的响度</p>
           </div>
-          {calibrationFeedback && (
-            <div className="mt-2 p-2 bg-primary/10 border border-primary/20 rounded-md text-xs text-primary text-center">
-              {calibrationFeedback}
-            </div>
-          )}
           
           {/* Safety Warnings */}
-          {volume > 80 && (
-            <div className="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-md text-xs text-yellow-700 dark:text-yellow-400 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold mb-1">音量警告</p>
-                <p>当前音量较高（{volume}%），可能超过 80 dB SPL。请谨慎使用，避免长时间暴露在高音量下，以免造成听力损伤。</p>
-              </div>
-            </div>
-          )}
-          
-          {frequency > 8000 && volume > 60 && (
-            <div className="mt-3 p-3 bg-orange-500/10 border border-orange-500/30 rounded-md text-xs text-orange-700 dark:text-orange-400 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold mb-1">高频高音量警告</p>
-                <p>检测到高频（{Math.round(frequency)} Hz）配合较高音量。高频声音在较高音量下可能引起不适，特别是对于有听觉过敏（Hyperacusis）的用户。建议降低音量或频率。</p>
-              </div>
-            </div>
-          )}
+          {(() => {
+            // Calculate estimated dB SPL
+            // Assumption: calibration threshold at 1kHz typically corresponds to ~40 dB SPL for normal hearing
+            // This is an approximation and actual SPL depends on device, headphones, and individual hearing
+            const threshold = calibrationThresholdDb ?? -60;
+            const estimatedSL = (volume / 100) * 60;
+            const estimatedDbSPL = threshold + estimatedSL + 40; // Rough conversion to SPL
+            
+            return (
+              <>
+                {estimatedDbSPL > 80 && (
+                  <div className="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-md text-xs text-yellow-700 dark:text-yellow-400 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold mb-1">音量警告</p>
+                      <p>当前音量较高（{volume}%），估算约 {Math.round(estimatedDbSPL)} dB SPL。请谨慎使用，避免长时间暴露在高音量下，以免造成听力损伤。</p>
+                      <p className="mt-1 text-[10px] opacity-75">注意：此为估算值，实际音量取决于设备、耳机和个人听力。建议在安静环境中使用，并定期休息。</p>
+                    </div>
+                  </div>
+                )}
+                
+                {frequency > 8000 && estimatedDbSPL > 70 && (
+                  <div className="mt-3 p-3 bg-orange-500/10 border border-orange-500/30 rounded-md text-xs text-orange-700 dark:text-orange-400 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold mb-1">高频高音量警告</p>
+                      <p>检测到高频（{Math.round(frequency)} Hz）配合较高音量（估算约 {Math.round(estimatedDbSPL)} dB SPL）。高频声音在较高音量下可能引起不适，特别是对于有听觉过敏（Hyperacusis）的用户。建议降低音量或频率。</p>
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
 
         {/* --- Modulation & Effects Section --- */}

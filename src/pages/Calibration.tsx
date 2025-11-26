@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useAudioStore } from '../store/useAudioStore';
 import { useNavigate } from 'react-router-dom';
-import { Sliders, Volume1, Volume2, AlertCircle } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { Sliders, AlertCircle } from 'lucide-react';
 
 export default function Calibration() {
   const { 
-    togglePlay, stop, isPlaying, setAbsoluteVolumeDb, 
+    togglePlay, stop, setAbsoluteVolumeDb, 
     setFrequency, setSourceType, setOscillatorType,
     setCalibrationThreshold, setModulationEnabled 
   } = useAudioStore();
@@ -68,11 +67,16 @@ export default function Calibration() {
         <div className="bg-card border border-border rounded-xl p-8 shadow-sm space-y-8">
            <div className="bg-secondary/50 p-4 rounded-lg flex gap-3 items-start text-sm text-muted-foreground">
               <AlertCircle className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-              <p>
-                请保持系统音量在 50% 不变。接下来，您将听到一个持续的声音。
-                <br/><br/>
-                请缓慢拖动滑块，直到声音从“听不见”变为“刚刚好能听到”。
-              </p>
+              <div>
+                <p>
+                  请保持系统音量在 50% 不变。接下来，您将听到一个持续的声音。
+                  <br/><br/>
+                  请缓慢拖动滑块，直到声音从"听不见"变为"刚刚好能听到"。
+                </p>
+                <p className="mt-3 font-semibold text-foreground">
+                  注意：此校准将作为全局听阈基准（1kHz 参考频率），后续所有音量调整将基于此基准。
+                </p>
+              </div>
            </div>
 
            {/* Control Area */}

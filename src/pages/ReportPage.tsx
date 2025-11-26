@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import { PDFViewer, PDFDownloadLink } from '@react-pdf/renderer';
 import { useAudioStore } from '../store/useAudioStore';
 import { TinnitusReportDocument } from '../components/ReportDocument';
-import { FileDown, Home } from 'lucide-react';
+import { FileDown, Home, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function ReportPage() {
   const store = useAudioStore();
   const navigate = useNavigate();
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const reportData = {
     frequency: store.frequency,
@@ -82,9 +84,31 @@ export default function ReportPage() {
 
           {/* PDF Preview */}
           <div className="md:col-span-2 bg-secondary/20 rounded-xl border border-border overflow-hidden h-[600px]">
-            <PDFViewer width="100%" height="100%" className="border-none">
-              <TinnitusReportDocument data={reportData} />
-            </PDFViewer>
+            {pdfError ? (
+              <div className="h-full flex items-center justify-center p-8">
+                <div className="text-center space-y-4">
+                  <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
+                  <div>
+                    <h3 className="font-semibold mb-2">PDF 预览失败</h3>
+                    <p className="text-sm text-muted-foreground mb-4">{pdfError}</p>
+                    <button
+                      onClick={() => setPdfError(null)}
+                      className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm hover:opacity-90"
+                    >
+                      重试
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <PDFViewer 
+                width="100%" 
+                height="100%" 
+                className="border-none"
+              >
+                <TinnitusReportDocument data={reportData} />
+              </PDFViewer>
+            )}
           </div>
         </div>
 

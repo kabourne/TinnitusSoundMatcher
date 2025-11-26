@@ -1,14 +1,22 @@
+import { useState } from 'react';
 import { useAudioStore } from '../store/useAudioStore';
-import { ArrowRight, Headphones } from 'lucide-react';
+import { ArrowRight, Headphones, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function LandingPage() {
-  const { initializeAudio, isInitialized } = useAudioStore();
+  const { initializeAudio } = useAudioStore();
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
 
   const handleStart = async () => {
-    await initializeAudio();
-    navigate('/wizard/headphone-check');
+    try {
+      setError(null);
+      await initializeAudio();
+      navigate('/wizard/headphone-check');
+    } catch (err) {
+      console.error('Failed to initialize audio:', err);
+      setError('音频初始化失败。请确保浏览器支持音频，并允许音频权限。');
+    }
   };
 
   return (
@@ -49,6 +57,13 @@ export default function LandingPage() {
         >
           开始评估 <ArrowRight className="w-5 h-5" />
         </button>
+        
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 flex items-start gap-3 text-sm text-red-600 dark:text-red-400">
+            <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <p>{error}</p>
+          </div>
+        )}
         
         <p className="text-xs text-muted-foreground">
           本工具仅供辅助记录，不能替代专业医生的临床诊断。
