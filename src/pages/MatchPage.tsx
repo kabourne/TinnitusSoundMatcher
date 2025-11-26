@@ -1,10 +1,13 @@
 import { useAudioStore } from '../store/useAudioStore';
-import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles } from 'lucide-react';
+import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, CheckCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 
 function MatchPage() {
   const navigate = useNavigate();
+  const [calibrationFeedback, setCalibrationFeedback] = useState<string | null>(null);
+  
   const { 
     togglePlay, isPlaying, 
     volume, setVolume, frequency, setFrequency,
@@ -24,8 +27,32 @@ function MatchPage() {
     modulationRate, setModulationRate,
     modulationDepth, setModulationDepth,
     distortionAmount, setDistortionAmount,
-    reverbMix, setReverbMix
+    reverbMix, setReverbMix,
+    pan, setPan,
+    recalibrateAtCurrentFrequency
   } = useAudioStore();
+
+  // Octave jump handlers
+  const handleOctaveJump = (direction: 'up' | 'down') => {
+    const newFreq = direction === 'up' ? frequency * 2 : frequency / 2;
+    // Clamp to human hearing range
+    if (newFreq >= 20 && newFreq <= 12000) {
+      setFrequency(newFreq);
+    }
+  };
+
+  // Lateralization (ear selection) handler
+  const handleEarChange = (side: 'left' | 'both' | 'right') => {
+    const panVal = side === 'left' ? -1 : side === 'right' ? 1 : 0;
+    setPan(panVal);
+  };
+
+  // In-situ calibration handler
+  const handleSetThreshold = () => {
+    recalibrateAtCurrentFrequency();
+    setCalibrationFeedback('听阈基准已设置为当前音量 (0 dB SL)');
+    setTimeout(() => setCalibrationFeedback(null), 3000);
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground p-8 flex flex-col items-center">
@@ -36,6 +63,39 @@ function MatchPage() {
 
       <div className="w-full max-w-2xl space-y-8 bg-card p-8 rounded-xl border border-border shadow-lg">
         
+        {/* --- Lateralization (Side Selection) --- */}
+        <div className="flex justify-center mb-2">
+          <div className="bg-secondary/50 p-1 rounded-lg inline-flex items-center gap-1">
+            <button
+              onClick={() => handleEarChange('left')}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all",
+                pan === -1 ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Ear className="w-4 h-4" /> 左耳
+            </button>
+            <button
+              onClick={() => handleEarChange('both')}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all",
+                pan === 0 ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <span className="font-bold">L+R</span> 双耳
+            </button>
+            <button
+              onClick={() => handleEarChange('right')}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all",
+                pan === 1 ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              右耳 <Ear className="w-4 h-4 transform scale-x-[-1]" />
+            </button>
+          </div>
+        </div>
+
         {/* --- Main Transport --- */}
         <div className="flex justify-center pb-6 border-b border-border">
           <button
@@ -90,11 +150,34 @@ function MatchPage() {
                 ))}
               </div>
 
-              {/* Frequency */}
+              {/* Frequency with Octave Check */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-medium text-muted-foreground uppercase">频率</label>
-                  <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{Math.round(frequency)} Hz</span>
+                  
+                  <div className="flex items-center gap-2">
+                    {/* Lower octave button */}
+                    <button 
+                      onClick={() => handleOctaveJump('down')}
+                      title="降低八度 (检查是否听成倍频)"
+                      className="p-1 text-muted-foreground hover:text-primary transition-colors hover:bg-primary/10 rounded"
+                    >
+                      <ArrowDownCircle className="w-4 h-4" />
+                    </button>
+                    
+                    <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded min-w-[4rem] text-center">
+                      {Math.round(frequency)} Hz
+                    </span>
+                    
+                    {/* Higher octave button */}
+                    <button 
+                      onClick={() => handleOctaveJump('up')}
+                      title="升高八度 (检查是否听成倍频)"
+                      className="p-1 text-muted-foreground hover:text-primary transition-colors hover:bg-primary/10 rounded"
+                    >
+                      <ArrowUpCircle className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <input
                   type="range"
@@ -105,6 +188,9 @@ function MatchPage() {
                   onChange={(e) => setFrequency(Number(e.target.value))}
                   className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
                 />
+                <p className="text-[10px] text-muted-foreground text-right">
+                  提示：如果感觉声音相似，请点击箭头检查高低八度
+                </p>
               </div>
               
               {/* Oscillator Volume */}
@@ -292,7 +378,7 @@ function MatchPage() {
           </div>
         </div>
         
-        {/* --- Master Volume --- */}
+        {/* --- Master Volume with In-situ Calibration --- */}
         <div className="space-y-3 pt-4 border-t border-border">
           <div className="flex justify-between items-center">
             <label className="text-sm font-medium text-foreground uppercase flex items-center gap-2">
@@ -308,7 +394,22 @@ function MatchPage() {
             onChange={(e) => setVolume(Number(e.target.value))}
             className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
           />
-          <p className="text-xs text-muted-foreground">基于校准值的相对响度</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">基于校准值的相对响度</p>
+            <button
+              onClick={handleSetThreshold}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-secondary hover:bg-secondary/80 text-foreground rounded-md transition-colors border border-border"
+              title="将当前音量设为该频率的听阈基准 (0 dB SL)"
+            >
+              <CheckCircle className="w-3.5 h-3.5" />
+              设为听阈基准
+            </button>
+          </div>
+          {calibrationFeedback && (
+            <div className="mt-2 p-2 bg-primary/10 border border-primary/20 rounded-md text-xs text-primary text-center">
+              {calibrationFeedback}
+            </div>
+          )}
         </div>
 
         {/* --- Modulation & Effects Section --- */}

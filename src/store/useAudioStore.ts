@@ -86,6 +86,9 @@ interface AudioState {
   setPan: (pan: number) => void;
   
   playTestTone: (pan: number) => void;
+  
+  // Frequency-specific calibration
+  recalibrateAtCurrentFrequency: () => void;
 }
 
 export const useAudioStore = create<AudioState>((set, get) => ({
@@ -429,5 +432,26 @@ export const useAudioStore = create<AudioState>((set, get) => ({
       audioManager.stopAll();
       set({ isPlaying: false });
     }, 500);
+  },
+  
+  recalibrateAtCurrentFrequency: () => {
+    const { volume, calibrationThresholdDb } = get();
+    const threshold = calibrationThresholdDb ?? -60;
+    
+    // Calculate current absolute dB based on relative volume
+    // volume is 0-100, mapped to 0-60 dB SL
+    const currentAbsoluteDb = threshold + ((volume / 100) * 60);
+    
+    // Clamp to safe range
+    const safeDb = Math.max(-100, Math.min(0, currentAbsoluteDb));
+    
+    // Update calibration threshold to current absolute level
+    set({ calibrationThresholdDb: safeDb });
+    
+    // Reset volume slider to 0 (representing 0 dB SL at this frequency)
+    set({ volume: 0 });
+    
+    // Update audio engine to reflect new threshold (0 dB SL = threshold)
+    audioManager.setMasterVolumeDb(safeDb);
   }
 }));
