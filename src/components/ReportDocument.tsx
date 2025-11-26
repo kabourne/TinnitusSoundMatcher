@@ -82,6 +82,17 @@ interface ReportProps {
     isModulation: boolean;
     modRate: number;
     modDepth: number;
+    // Filter parameters
+    filterFrequency: number;
+    filterType: string;
+    filterQ: number;
+    // Vibrato parameters
+    vibratoEnabled: boolean;
+    vibratoRate: number;
+    vibratoDepth: number;
+    // Clinical tests
+    mmlVolume: number | null;
+    riResult: 'disappeared' | 'partial' | 'unchanged' | 'worsened' | null;
     date: string;
   };
 }
@@ -159,6 +170,65 @@ export const TinnitusReportDocument = ({ data }: ReportProps) => {
                 <Text style={styles.value}>{Math.round(data.modDepth * 100)}%</Text>
               </View>
             </>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Clinical Data</Text>
+          
+          {data.sourceType === 'oscillator' && data.vibratoEnabled && (
+            <>
+              <View style={styles.row}>
+                <Text style={styles.label}>Vibrato (FM) Enabled:</Text>
+                <Text style={styles.value}>Yes</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.label}>Vibrato Rate:</Text>
+                <Text style={styles.value}>{data.vibratoRate.toFixed(1)} Hz</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.label}>Vibrato Depth:</Text>
+                <Text style={styles.value}>{data.vibratoDepth.toFixed(0)} Hz</Text>
+              </View>
+            </>
+          )}
+          
+          {data.sourceType === 'noise' && (
+            <>
+              <View style={styles.row}>
+                <Text style={styles.label}>Center Frequency:</Text>
+                <Text style={styles.value}>{Math.round(data.filterFrequency)} Hz</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.label}>Filter Type:</Text>
+                <Text style={styles.value}>{data.filterType}</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.label}>Bandwidth (Q-factor):</Text>
+                <Text style={styles.value}>{data.filterQ.toFixed(1)}</Text>
+              </View>
+            </>
+          )}
+          
+          {data.mmlVolume !== null && (
+            <>
+              <View style={styles.row}>
+                <Text style={styles.label}>Minimum Masking Level (MML):</Text>
+                <Text style={styles.value}>{data.mmlVolume}% (~{Math.round((data.mmlVolume / 100) * 60)} dB SL)</Text>
+              </View>
+            </>
+          )}
+          
+          {data.riResult !== null && (
+            <View style={styles.row}>
+              <Text style={styles.label}>Residual Inhibition (RI):</Text>
+              <Text style={styles.value}>
+                {data.riResult === 'disappeared' && 'Disappeared'}
+                {data.riResult === 'partial' && 'Partial Reduction'}
+                {data.riResult === 'unchanged' && 'Unchanged'}
+                {data.riResult === 'worsened' && 'Worsened'}
+              </Text>
+            </View>
           )}
         </View>
 

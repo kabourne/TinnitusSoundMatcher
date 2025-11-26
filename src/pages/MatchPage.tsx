@@ -1,5 +1,5 @@
 import { useAudioStore } from '../store/useAudioStore';
-import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, CheckCircle, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -98,7 +98,7 @@ function MatchPage() {
       <div className="min-h-screen bg-background text-foreground p-8 flex flex-col items-center">
         <header className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-primary mb-2">耳鸣声音匹配</h1>
-          <p className="text-sm text-muted-foreground">步骤 3/5: 调节参数以匹配您听到的声音</p>
+          <p className="text-sm text-muted-foreground">步骤 3/6: 调节参数以匹配您听到的声音</p>
         </header>
 
         {/* Main Category Selection */}
@@ -156,8 +156,8 @@ function MatchPage() {
   return (
     <div className="min-h-screen bg-background text-foreground p-8 flex flex-col items-center">
       <header className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-primary mb-2">耳鸣声音匹配</h1>
-        <p className="text-sm text-muted-foreground">步骤 3/5: 调节参数以匹配您听到的声音</p>
+          <h1 className="text-3xl font-bold text-primary mb-2">耳鸣声音匹配</h1>
+          <p className="text-sm text-muted-foreground">步骤 3/6: 调节参数以匹配您听到的声音</p>
       </header>
 
       {/* Back Button */}
@@ -527,6 +527,27 @@ function MatchPage() {
               {calibrationFeedback}
             </div>
           )}
+          
+          {/* Safety Warnings */}
+          {volume > 80 && (
+            <div className="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-md text-xs text-yellow-700 dark:text-yellow-400 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold mb-1">音量警告</p>
+                <p>当前音量较高（{volume}%），可能超过 80 dB SPL。请谨慎使用，避免长时间暴露在高音量下，以免造成听力损伤。</p>
+              </div>
+            </div>
+          )}
+          
+          {frequency > 8000 && volume > 60 && (
+            <div className="mt-3 p-3 bg-orange-500/10 border border-orange-500/30 rounded-md text-xs text-orange-700 dark:text-orange-400 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold mb-1">高频高音量警告</p>
+                <p>检测到高频（{Math.round(frequency)} Hz）配合较高音量。高频声音在较高音量下可能引起不适，特别是对于有听觉过敏（Hyperacusis）的用户。建议降低音量或频率。</p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* --- Modulation & Effects Section --- */}
@@ -638,10 +659,10 @@ function MatchPage() {
         {/* Navigation */}
         <div className="pt-6 border-t border-border flex justify-end">
             <button 
-                onClick={() => navigate('/wizard/report')} 
+                onClick={() => navigate('/wizard/mml')} 
                 className="px-8 py-3 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-all flex items-center gap-2"
             >
-                完成匹配，生成报告 <ArrowRight className="w-5 h-5" />
+                下一步：最小掩蔽级测试 <ArrowRight className="w-5 h-5" />
             </button>
         </div>
 

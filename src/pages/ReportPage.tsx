@@ -18,6 +18,17 @@ export default function ReportPage() {
     isModulation: store.isModulationEnabled,
     modRate: store.modulationRate,
     modDepth: store.modulationDepth,
+    // Filter parameters (for noise)
+    filterFrequency: store.filterFrequency,
+    filterType: store.filterType,
+    filterQ: store.filterQ,
+    // Vibrato parameters (for oscillator)
+    vibratoEnabled: store.vibratoEnabled,
+    vibratoRate: store.vibratoRate,
+    vibratoDepth: store.vibratoDepth,
+    // Clinical tests
+    mmlVolume: store.mmlVolume,
+    riResult: store.riResult,
     date: new Date().toLocaleDateString(),
   };
 

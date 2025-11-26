@@ -61,7 +61,7 @@ export default function Calibration() {
           <h2 className="text-2xl font-bold text-primary flex items-center justify-center gap-2">
             <Sliders className="w-6 h-6" /> 听阈校准
           </h2>
-          <p className="text-muted-foreground">步骤 2/5</p>
+          <p className="text-muted-foreground">步骤 2/6</p>
         </div>
 
         {/* Instructions */}

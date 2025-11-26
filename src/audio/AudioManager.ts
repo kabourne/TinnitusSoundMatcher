@@ -7,9 +7,10 @@ export type FilterType = 'lowpass' | 'highpass' | 'bandpass';
 class AudioManager {
   private static instance: AudioManager;
   
-  // Graph: Sources -> Individual Gains -> Mixer -> Modulation -> Effects -> Panner -> Master -> Destination
+  // Graph: Sources -> Individual Gains -> Mixer -> Modulation -> Effects -> Panner -> Master -> Limiter -> Destination
   
   private masterGain: Tone.Gain;
+  private limiter: Tone.Limiter;
   private panner: Tone.Panner;
   
   // Effects Chain (after modulation, before panner)
@@ -39,7 +40,11 @@ class AudioManager {
   private filterQ: number = 1;
 
   private constructor() {
-    this.masterGain = new Tone.Gain(0.5).toDestination();
+    // Safety: Limiter prevents clipping and sudden loud transients
+    this.limiter = new Tone.Limiter(-1).toDestination();
+    
+    this.masterGain = new Tone.Gain(0.5);
+    this.masterGain.connect(this.limiter);
     
     // Pan defaults to center (0)
     this.panner = new Tone.Panner(0);

@@ -44,6 +44,10 @@ interface AudioState {
   // Calibration
   calibrationThresholdDb: number | null; // The dB value considered "0 dB SL"
 
+  // Clinical Tests
+  mmlVolume: number | null; // Minimum Masking Level (0-100)
+  riResult: 'disappeared' | 'partial' | 'unchanged' | 'worsened' | null; // Residual Inhibition result
+
   // Actions
   initializeAudio: () => Promise<void>;
   togglePlay: () => void;
@@ -93,6 +97,10 @@ interface AudioState {
   
   // Preset application
   applyPreset: (preset: TinnitusPreset) => void;
+  
+  // Clinical Tests
+  setMmlVolume: (volume: number | null) => void;
+  setRiResult: (result: 'disappeared' | 'partial' | 'unchanged' | 'worsened' | null) => void;
 }
 
 export const useAudioStore = create<AudioState>((set, get) => ({
@@ -131,6 +139,10 @@ export const useAudioStore = create<AudioState>((set, get) => ({
 
   pan: 0,
   calibrationThresholdDb: null,
+  
+  // Clinical Tests
+  mmlVolume: null,
+  riResult: null,
 
   initializeAudio: async () => {
     await audioManager.initialize();
@@ -627,5 +639,14 @@ export const useAudioStore = create<AudioState>((set, get) => ({
         );
       }
     }
+  },
+  
+  // Clinical Tests
+  setMmlVolume: (volume) => {
+    set({ mmlVolume: volume });
+  },
+  
+  setRiResult: (result) => {
+    set({ riResult: result });
   }
 }));

@@ -76,7 +76,7 @@ export default function HeadphoneCheck() {
           <h2 className="text-2xl font-bold text-primary flex items-center justify-center gap-2">
             <Headphones className="w-6 h-6" /> 耳机佩戴检测
           </h2>
-          <p className="text-muted-foreground">步骤 1/5</p>
+          <p className="text-muted-foreground">步骤 1/6</p>
         </div>
 
         {/* Content Area */}

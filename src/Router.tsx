@@ -3,6 +3,8 @@ import LandingPage from './pages/LandingPage';
 import HeadphoneCheck from './pages/HeadphoneCheck';
 import Calibration from './pages/Calibration';
 import MatchPage from './pages/MatchPage';
+import MMLPage from './pages/MMLPage';
+import RIPage from './pages/RIPage';
 import ReportPage from './pages/ReportPage';
 import { useAudioStore } from './store/useAudioStore';
 
@@ -22,6 +24,8 @@ function Router() {
                  <Route path="headphone-check" element={<HeadphoneCheck />} />
                  <Route path="calibration" element={<Calibration />} />
                  <Route path="match" element={<MatchPage />} />
+                 <Route path="mml" element={<MMLPage />} />
+                 <Route path="ri" element={<RIPage />} />
                  <Route path="report" element={<ReportPage />} />
                </Routes>
              ) : (
