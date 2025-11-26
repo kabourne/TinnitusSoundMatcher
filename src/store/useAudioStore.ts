@@ -184,7 +184,7 @@ export const useAudioStore = create<AudioState>((set, get) => ({
         audioManager.startOscillator(oscillatorType, frequency);
         // Set volume immediately after starting
         const vol = oscillatorVolume / 100;
-        audioManager.setOscillatorVolume(vol > 0 ? vol : 0.5); // Default to 0.5 if 0
+        audioManager.setOscillatorVolume(vol);
         audioManager.setVibrato(vibratoEnabled, vibratoRate, vibratoDepth);
       }
       
@@ -192,7 +192,7 @@ export const useAudioStore = create<AudioState>((set, get) => ({
         audioManager.startNoise(noiseType);
         // Set volume immediately after starting
         const vol = noiseVolume / 100;
-        audioManager.setNoiseVolume(vol > 0 ? vol : 0.5); // Default to 0.5 if 0
+        audioManager.setNoiseVolume(vol);
         audioManager.setFilterProperties(filterFrequency, filterType, filterQ);
       }
       
@@ -561,15 +561,13 @@ export const useAudioStore = create<AudioState>((set, get) => ({
             preset.frequency ?? state.frequency
           );
           audioManager.setOscillatorVolume((preset.oscillatorVolume ?? state.oscillatorVolume) / 100);
-          if (preset.vibratoEnabled) {
-            audioManager.setVibrato(
-              true,
-              preset.vibratoRate ?? state.vibratoRate,
-              preset.vibratoDepth ?? state.vibratoDepth
-            );
-          } else {
-            audioManager.setVibrato(false, 0, 0);
-          }
+          // Apply vibrato settings from preset
+          const vibratoEnabled = preset.vibratoEnabled ?? state.vibratoEnabled;
+          audioManager.setVibrato(
+            vibratoEnabled,
+            preset.vibratoRate ?? state.vibratoRate,
+            preset.vibratoDepth ?? state.vibratoDepth
+          );
         } else {
           audioManager.stopOscillator();
         }
@@ -623,17 +621,18 @@ export const useAudioStore = create<AudioState>((set, get) => ({
         );
       }
       
-      // Update vibrato if oscillator is enabled
-      if (state.oscillatorEnabled && preset.vibratoEnabled !== undefined) {
-        if (preset.vibratoEnabled) {
-          audioManager.setVibrato(
-            true,
-            preset.vibratoRate ?? state.vibratoRate,
-            preset.vibratoDepth ?? state.vibratoDepth
-          );
-        } else {
-          audioManager.setVibrato(false, 0, 0);
-        }
+      // Update vibrato parameters if oscillator is enabled and any vibrato setting changed
+      if (state.oscillatorEnabled && (
+        preset.vibratoEnabled !== undefined ||
+        preset.vibratoRate !== undefined ||
+        preset.vibratoDepth !== undefined
+      )) {
+        const vibratoEnabled = preset.vibratoEnabled ?? state.vibratoEnabled;
+        audioManager.setVibrato(
+          vibratoEnabled,
+          preset.vibratoRate ?? state.vibratoRate,
+          preset.vibratoDepth ?? state.vibratoDepth
+        );
       }
       
       // Update modulation
