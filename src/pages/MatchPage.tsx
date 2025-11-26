@@ -16,8 +16,8 @@ function MatchPage() {
     volume, setVolume, frequency, setFrequency,
     oscillatorEnabled, setOscillatorEnabled,
     noiseEnabled, setNoiseEnabled,
-    oscillatorVolume, setOscillatorVolume,
-    noiseVolume, setNoiseVolume,
+    setOscillatorVolume,
+    setNoiseVolume,
     oscillatorType, setOscillatorType,
     noiseType, setNoiseType,
     filterType, setFilterType,
@@ -57,9 +57,11 @@ function MatchPage() {
     if (category === 'tone') {
       setOscillatorEnabled(true);
       setNoiseEnabled(false);
+      setOscillatorVolume(100); // Ensure source is audible since slider is hidden
     } else {
       setNoiseEnabled(true);
       setOscillatorEnabled(false);
+      setNoiseVolume(100); // Ensure source is audible since slider is hidden
     }
   };
 
@@ -427,7 +429,8 @@ function MatchPage() {
                 </p>
               </div>
               
-              {/* Oscillator Volume */}
+              {/* Oscillator Volume - Hidden for simplicity */}
+              {/* 
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-medium text-muted-foreground uppercase">音量</label>
@@ -441,7 +444,8 @@ function MatchPage() {
                   onChange={(e) => setOscillatorVolume(Number(e.target.value))}
                   className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
                 />
-              </div>
+              </div> 
+              */}
               
               {/* Vibrato */}
               <div className="pt-2 border-t border-border/50">
@@ -568,7 +572,8 @@ function MatchPage() {
                 </p>
               </div>
               
-              {/* Noise Volume */}
+              {/* Noise Volume - Hidden for simplicity */}
+              {/* 
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-medium text-muted-foreground uppercase">音量</label>
@@ -582,7 +587,8 @@ function MatchPage() {
                   onChange={(e) => setNoiseVolume(Number(e.target.value))}
                   className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
                 />
-              </div>
+              </div> 
+              */}
               
               {/* Filter Controls */}
               <div className="pt-2 border-t border-border/50">
@@ -652,7 +658,7 @@ function MatchPage() {
         <div className="space-y-3 pt-4 border-t border-border">
           <div className="flex justify-between items-center">
             <label className="text-sm font-medium text-foreground uppercase flex items-center gap-2">
-              <Volume2 className="w-4 h-4" /> 主音量 (SL)
+              <Volume2 className="w-4 h-4" /> 匹配响度 (音量)
             </label>
             <span className="font-mono text-sm font-bold text-primary bg-primary/10 px-2 py-1 rounded">{volume}%</span>
           </div>
