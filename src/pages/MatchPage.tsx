@@ -2,12 +2,14 @@ import { useAudioStore } from '../store/useAudioStore';
 import { Play, Square, Volume2, Activity, Waves, Zap, ArrowRight, Radio, Filter, Sparkles, Ear, ArrowUpCircle, ArrowDownCircle, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { tinnitusPresets } from '../data/tinnitusPresets';
 
 function MatchPage() {
   const navigate = useNavigate();
   const [soundCategory, setSoundCategory] = useState<'tone' | 'noise' | null>(null);
+  const [toneSignalMode, setToneSignalMode] = useState<'steady' | 'warble' | 'pulsed'>('steady');
+  const [noiseBandwidthMode, setNoiseBandwidthMode] = useState<'broadband' | 'narrowband'>('broadband');
   
   const { 
     togglePlay, isPlaying, 
@@ -77,12 +79,93 @@ function MatchPage() {
       setSoundCategory('tone');
       setOscillatorEnabled(true);
       setNoiseEnabled(false);
+      // Update signal mode based on preset
+      if (preset.vibratoEnabled) {
+        setToneSignalMode('warble');
+      } else if (preset.isModulationEnabled) {
+        setToneSignalMode('pulsed');
+      } else {
+        setToneSignalMode('steady');
+      }
     } else if (preset.noiseEnabled) {
       setSoundCategory('noise');
       setNoiseEnabled(true);
       setOscillatorEnabled(false);
+      // Update bandwidth mode based on preset
+      if (preset.filterType === 'bandpass' && preset.filterQ && preset.filterQ >= 10) {
+        setNoiseBandwidthMode('narrowband');
+      } else {
+        setNoiseBandwidthMode('broadband');
+      }
     }
   };
+
+  // Handle tone signal mode change
+  const handleSignalModeChange = (mode: 'steady' | 'warble' | 'pulsed') => {
+    setToneSignalMode(mode);
+    if (mode === 'steady') {
+      setVibratoEnabled(false);
+      setModulationEnabled(false);
+    } else if (mode === 'warble') {
+      setVibratoEnabled(true);
+      setVibratoRate(5);
+      setVibratoDepth(10);
+      setModulationEnabled(false);
+    } else if (mode === 'pulsed') {
+      setVibratoEnabled(false);
+      setModulationEnabled(true);
+      setModulationRate(2.5);
+      setModulationDepth(1.0);
+    }
+  };
+
+  // Handle noise bandwidth mode change
+  const handleBandwidthModeChange = (mode: 'broadband' | 'narrowband') => {
+    setNoiseBandwidthMode(mode);
+    if (mode === 'broadband') {
+      // Use lowpass filter with low Q for broadband
+      setFilterType('lowpass');
+      setFilterQ(0.5);
+    } else {
+      // Use bandpass filter with high Q for narrowband
+      setFilterType('bandpass');
+      setFilterQ(10);
+    }
+  };
+
+  // Auto-update tone signal mode based on current vibrato/modulation state
+  useEffect(() => {
+    if (soundCategory === 'tone' && oscillatorEnabled) {
+      if (vibratoEnabled && !isModulationEnabled) {
+        // Check if it matches warble mode (approximately)
+        if (Math.abs(vibratoRate - 5) < 1 && Math.abs(vibratoDepth - 10) < 2) {
+          setToneSignalMode('warble');
+        } else {
+          setToneSignalMode('steady'); // Custom settings, reset to steady
+        }
+      } else if (isModulationEnabled && !vibratoEnabled) {
+        // Check if it matches pulsed mode (approximately)
+        if (Math.abs(modulationRate - 2.5) < 0.5 && modulationDepth >= 0.9) {
+          setToneSignalMode('pulsed');
+        } else {
+          setToneSignalMode('steady'); // Custom settings, reset to steady
+        }
+      } else if (!vibratoEnabled && !isModulationEnabled) {
+        setToneSignalMode('steady');
+      }
+    }
+  }, [soundCategory, oscillatorEnabled, vibratoEnabled, vibratoRate, vibratoDepth, isModulationEnabled, modulationRate, modulationDepth]);
+
+  // Auto-update noise bandwidth mode based on filter settings
+  useEffect(() => {
+    if (soundCategory === 'noise' && noiseEnabled) {
+      if (filterType === 'bandpass' && filterQ >= 8) {
+        setNoiseBandwidthMode('narrowband');
+      } else {
+        setNoiseBandwidthMode('broadband');
+      }
+    }
+  }, [soundCategory, noiseEnabled, filterType, filterQ]);
 
   // Selection Screen (when no category is selected)
   if (!soundCategory) {
@@ -253,6 +336,51 @@ function MatchPage() {
                 ))}
               </div>
 
+              {/* Signal Mode Select */}
+              <div className="pt-2 border-t border-border/50">
+                <label className="text-xs font-medium text-muted-foreground uppercase mb-2 block">信号模式</label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    onClick={() => handleSignalModeChange('steady')}
+                    className={cn(
+                      "py-2 px-2 rounded-md text-xs font-medium border transition-colors",
+                      toneSignalMode === 'steady'
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "bg-transparent border-border hover:border-primary/50"
+                    )}
+                  >
+                    稳态
+                  </button>
+                  <button
+                    onClick={() => handleSignalModeChange('warble')}
+                    className={cn(
+                      "py-2 px-2 rounded-md text-xs font-medium border transition-colors",
+                      toneSignalMode === 'warble'
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "bg-transparent border-border hover:border-primary/50"
+                    )}
+                  >
+                    颤音
+                  </button>
+                  <button
+                    onClick={() => handleSignalModeChange('pulsed')}
+                    className={cn(
+                      "py-2 px-2 rounded-md text-xs font-medium border transition-colors",
+                      toneSignalMode === 'pulsed'
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "bg-transparent border-border hover:border-primary/50"
+                    )}
+                  >
+                    脉冲
+                  </button>
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  {toneSignalMode === 'steady' && '纯净波形，无调制'}
+                  {toneSignalMode === 'warble' && '频率调制，减少驻波效应'}
+                  {toneSignalMode === 'pulsed' && '幅度调制，产生间断信号'}
+                </p>
+              </div>
+
               {/* Frequency with Octave Check */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-2">
@@ -405,6 +533,39 @@ function MatchPage() {
                     {t}
                   </button>
                 ))}
+              </div>
+
+              {/* Bandwidth Mode Select */}
+              <div className="pt-2 border-t border-border/50">
+                <label className="text-xs font-medium text-muted-foreground uppercase mb-2 block">带宽控制</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => handleBandwidthModeChange('broadband')}
+                    className={cn(
+                      "py-2 px-2 rounded-md text-xs font-medium border transition-colors",
+                      noiseBandwidthMode === 'broadband'
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "bg-transparent border-border hover:border-primary/50"
+                    )}
+                  >
+                    宽带
+                  </button>
+                  <button
+                    onClick={() => handleBandwidthModeChange('narrowband')}
+                    className={cn(
+                      "py-2 px-2 rounded-md text-xs font-medium border transition-colors",
+                      noiseBandwidthMode === 'narrowband'
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "bg-transparent border-border hover:border-primary/50"
+                    )}
+                  >
+                    窄带
+                  </button>
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  {noiseBandwidthMode === 'broadband' && '宽频带噪声，覆盖较宽频率范围'}
+                  {noiseBandwidthMode === 'narrowband' && '窄频带噪声，集中在特定频率'}
+                </p>
               </div>
               
               {/* Noise Volume */}
