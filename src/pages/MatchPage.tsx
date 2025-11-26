@@ -8,6 +8,7 @@ import { tinnitusPresets } from '../data/tinnitusPresets';
 function MatchPage() {
   const navigate = useNavigate();
   const [soundCategory, setSoundCategory] = useState<'tone' | 'noise' | null>(null);
+  const [previewPresetId, setPreviewPresetId] = useState<string | null>(null);
   const [toneSignalMode, setToneSignalMode] = useState<'steady' | 'warble' | 'pulsed'>('steady');
   const [noiseBandwidthMode, setNoiseBandwidthMode] = useState<'broadband' | 'narrowband'>('broadband');
   
@@ -53,6 +54,12 @@ function MatchPage() {
 
   // Handle category selection
   const handleCategorySelect = (category: 'tone' | 'noise') => {
+    // 如果正在试听，切换大类前先停止
+    if (isPlaying) {
+      togglePlay();
+    }
+    setPreviewPresetId(null);
+
     setSoundCategory(category);
     if (category === 'tone') {
       setOscillatorEnabled(true);
@@ -68,8 +75,27 @@ function MatchPage() {
   // Handle back to selection
   const handleBackToSelection = () => {
     setSoundCategory(null);
+    setPreviewPresetId(null);
     if (isPlaying) {
       togglePlay(); // Stop audio if playing
+    }
+  };
+
+  // Handle preset preview toggle
+  const handlePreviewToggle = (e: React.MouseEvent, preset: typeof tinnitusPresets[0]) => {
+    e.stopPropagation();
+    
+    if (isPlaying && previewPresetId === preset.id) {
+        // 再次点击当前正在播放的试听按钮 -> 停止
+        togglePlay();
+        setPreviewPresetId(null);
+    } else {
+        // 点击新预设或在停止状态下点击 -> 应用并播放
+        applyPreset(preset);
+        setPreviewPresetId(preset.id);
+        if (!isPlaying) {
+            togglePlay();
+        }
     }
   };
 
@@ -210,17 +236,41 @@ function MatchPage() {
           {/* Quick Presets as Common Examples */}
           <div className="bg-card p-6 rounded-xl border border-border shadow-lg">
             <h2 className="text-lg font-semibold mb-3 text-center">或从常见声音开始</h2>
-            <p className="text-xs text-muted-foreground mb-4 text-center">点击最接近您耳鸣声音的预设，快速开始匹配</p>
+            <p className="text-xs text-muted-foreground mb-4 text-center">点击喇叭试听，点击文字确认选择</p>
             <div className="flex flex-wrap justify-center gap-3">
               {tinnitusPresets.map((preset) => (
-                <button
-                  key={preset.id}
-                  onClick={() => handlePresetApply(preset)}
-                  className="px-4 py-2.5 bg-secondary hover:bg-secondary/80 rounded-full text-sm font-medium transition-all border border-border/50 hover:border-primary/50 hover:shadow-sm flex items-center gap-2"
+                <div 
+                    key={preset.id}
+                    className={cn(
+                        "group flex items-center rounded-full border transition-all overflow-hidden",
+                        previewPresetId === preset.id && isPlaying 
+                            ? "bg-primary/10 border-primary text-primary shadow-md scale-105" 
+                            : "bg-secondary border-border/50 hover:border-primary/50 hover:shadow-sm"
+                    )}
                 >
-                  <span className="text-base">{preset.emoji}</span>
-                  <span>{preset.name}</span>
-                </button>
+                    <button
+                      onClick={() => handlePresetApply(preset)}
+                      className="px-4 py-2.5 flex items-center gap-2 hover:bg-primary/5 transition-colors"
+                      title="确认选择此声音"
+                    >
+                      <span className="text-base">{preset.emoji}</span>
+                      <span className="text-sm font-medium">{preset.name}</span>
+                    </button>
+                    
+                    <div className="w-px h-4 bg-border/50 group-hover:bg-primary/20"></div>
+                    
+                    <button
+                        onClick={(e) => handlePreviewToggle(e, preset)}
+                        className="px-3 py-2.5 hover:bg-primary/5 transition-colors flex items-center justify-center border-l border-transparent"
+                        title={previewPresetId === preset.id && isPlaying ? "停止试听" : "点击试听"}
+                    >
+                        {previewPresetId === preset.id && isPlaying ? (
+                            <Square className="w-3.5 h-3.5 fill-current" />
+                        ) : (
+                            <Volume2 className="w-3.5 h-3.5" />
+                        )}
+                    </button>
+                </div>
               ))}
             </div>
           </div>
